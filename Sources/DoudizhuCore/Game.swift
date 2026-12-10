@@ -108,6 +108,33 @@ public struct Game: Codable, Sendable {
         }
         record(winner == landlord ? "地主胜利！再来一局吧" : "农民胜利！配合得漂亮")
     }
+    /// The human player's score change for the completed round.
+    public var roundDelta: Int? {
+        guard phase == .finished, let landlord, let winner else { return nil }
+        let sign = winner == landlord ? 1 : -1
+        func amount(_ farmer: Int) -> Int { multiplier * (doubled[farmer] ? 2 : 1) * (doubled[landlord] ? 2 : 1) }
+        if landlord == 0 { return (1...2).reduce(0) { $0 + sign * amount($1) } }
+        return -sign * amount(0)
+    }
+    /// Validates persisted state before any indexed access or state transition.
+    public var isRestorable: Bool {
+        guard hands.count == 3, scores.count == 3, doubled.count == 3, revealed.count == 3,
+              declined.count == 3, (0..<3).contains(turn), bottom.count == 3,
+              Set(bottom.map(\.id)).count == 3, (0...1).contains(passes), multiplier > 0,
+              (0...3).contains(callCount), (0...3).contains(doubleCount), [1,2,3,4,5].contains(revealFactor),
+              robQueue.allSatisfy({ (0..<3).contains($0) }), Set(robQueue).count == robQueue.count,
+              [landlord,winner,lastPlayer,caller,firstRevealer].allSatisfy({ $0.map { (0..<3).contains($0) } ?? true }),
+              hands.allSatisfy({ $0.count <= 20 }) else { return false }
+        let cards = hands.flatMap { $0 }
+        let canonical = Dictionary(uniqueKeysWithValues: Card.deck.map { ($0.id,$0) })
+        guard Set(cards.map(\.id)).count == cards.count,
+              (cards + bottom + (lastMove?.cards ?? [])).allSatisfy({ canonical[$0.id] == $0 }),
+              (lastMove == nil) == (lastPlayer == nil),
+              lastMove.map({ Rules.classify($0.cards) == $0 }) ?? true else { return false }
+        if [.doubling,.playing,.finished].contains(phase) && landlord == nil { return false }
+        if phase == .finished { return winner.map { hands[$0].isEmpty } ?? false }
+        return winner == nil
+    }
     public func wantsBid() -> Bool {
         let groups=Dictionary(grouping:hands[turn],by:\.rank)
         return hands[turn].reduce(0) { $0 + max(0,$1.rank-12) } + groups.values.filter({$0.count == 4}).count*7 >= 16
@@ -116,7 +143,7 @@ public struct Game: Codable, Sendable {
     public func suggestedMove() -> Move? {
         let options=Rules.legalMoves(hand:hands[turn],previous:lastMove)
         if let win=options.first(where:{$0.cards.count == hands[turn].count}) { return win }
-        if let lastPlayer,let landlord,turn != landlord,lastPlayer != landlord { return nil }
+        if let lastPlayer, let landlord, turn != landlord, lastPlayer != landlord, !((turn + 1) % 3 == landlord && hands[landlord].count <= 2) { return nil }
         let groups=Dictionary(grouping:hands[turn],by:\.rank)
         func value(_ move: Move) -> Double {
             let ids=Set(move.cards.map(\.id));let rest=hands[turn].filter{!ids.contains($0.id)}

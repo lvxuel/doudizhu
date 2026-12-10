@@ -45,7 +45,7 @@ public enum Rules {
             if n == 5 { return move("triplePair","三带一对",r) }
         }
         if let r = ranks.first(where:{counts[$0] == 4}) {
-            if n == 6 && !(ranks.contains(16) && ranks.contains(17)) { return move("fourSingles","四带二",r) }
+            if n == 6 { return move("fourSingles","四带二",r) }
             if n == 8 && ranks.count == 3 && ranks.filter({$0 != r}).allSatisfy({counts[$0] == 2}) { return move("fourPairs","四带两对",r) }
         }
         if n >= 5 && ranks.count == n && continuous(ranks) { return move("straight","顺子",ranks.last!,n) }
@@ -57,7 +57,7 @@ public enum Rules {
                 let body = Array(start..<(start+width))
                 guard body.allSatisfy({counts[$0] == 3}) else { continue }
                 let wings = ranks.filter { !body.contains($0) }
-                if n == width*4 && !(wings.contains(16) && wings.contains(17)) && wings.allSatisfy({counts[$0]! <= 2}) {
+                if n == width*4 && wings.allSatisfy({counts[$0]! <= 2}) {
                     return move("planeSingles","飞机带单",body.last!,width)
                 }
                 if n == width*5 && wings.count == width && wings.allSatisfy({counts[$0] == 2}) { return move("planePairs","飞机带对",body.last!,width) }

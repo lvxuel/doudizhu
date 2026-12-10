@@ -26,15 +26,17 @@ add('coreProduct', f'isa = XCSwiftPackageProductDependency; package = {ref("pack
 add('package', 'isa = XCLocalSwiftPackageReference; relativePath = .;')
 add('sources', 'isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (' + ','.join(ref('build:'+str(p.relative_to(root))) for p in sources) + '); runOnlyForDeploymentPostprocessing = 0;')
 add('frameworks', f'isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ({ref("frameworkBuild")}); runOnlyForDeploymentPostprocessing = 0;')
+add('assets', 'isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets/Assets.xcassets; sourceTree = SOURCE_ROOT;')
+add('assetsBuild', f'isa = PBXBuildFile; fileRef = {ref("assets")};')
 add('gaming', 'isa = PBXFileReference; lastKnownFileType = folder; path = Sources/DoudizhuApp/Resources/gaming; sourceTree = SOURCE_ROOT;')
 add('cards', 'isa = PBXFileReference; lastKnownFileType = folder; path = Sources/DoudizhuApp/Resources/cards; sourceTree = SOURCE_ROOT;')
 add('art', 'isa = PBXFileReference; lastKnownFileType = folder; path = Sources/DoudizhuApp/Resources/art; sourceTree = SOURCE_ROOT;')
 add('cardsBuild', f'isa = PBXBuildFile; fileRef = {ref("cards")};')
 add('artBuild', f'isa = PBXBuildFile; fileRef = {ref("art")};')
 add('gamingBuild', f'isa = PBXBuildFile; fileRef = {ref("gaming")};')
-add('resources', f'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ({ref("gamingBuild")},{ref("cardsBuild")},{ref("artBuild")}); runOnlyForDeploymentPostprocessing = 0;')
+add('resources', f'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ({ref("gamingBuild")},{ref("cardsBuild")},{ref("artBuild")},{ref("assetsBuild")}); runOnlyForDeploymentPostprocessing = 0;')
 add('products', f'isa = PBXGroup; children = ({ref("product")}); name = Products; sourceTree = "<group>";')
-add('mainGroup', 'isa = PBXGroup; children = (' + ','.join(ref(str(p.relative_to(root))) for p in sources) + f',{ref("products")},{ref("gaming")},{ref("cards")},{ref("art")}); sourceTree = "<group>";')
+add('mainGroup', 'isa = PBXGroup; children = (' + ','.join(ref(str(p.relative_to(root))) for p in sources) + f',{ref("products")},{ref("gaming")},{ref("cards")},{ref("art")},{ref("assets")}); sourceTree = "<group>";')
 for mode in ['Debug', 'Release']:
     add('project'+mode, f'isa = XCBuildConfiguration; name = {mode}; buildSettings = {{ CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 6.0; }};')
     add('app'+mode, f'''isa = XCBuildConfiguration; name = {mode}; buildSettings = {{
@@ -42,7 +44,7 @@ for mode in ['Debug', 'Release']:
     SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0;
     TARGETED_DEVICE_FAMILY = 2; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
     SUPPORTS_MACCATALYST = NO; SWIFT_VERSION = 6.0; CODE_SIGN_STYLE = Automatic;
-    INFOPLIST_FILE = Assets/Info.plist; GENERATE_INFOPLIST_FILE = NO;
+    INFOPLIST_FILE = Assets/Info.plist; GENERATE_INFOPLIST_FILE = NO; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
     SWIFT_OPTIMIZATION_LEVEL = "{'-Onone' if mode == 'Debug' else '-O'}";
     }};''')
 for prefix in ['project', 'app']:

@@ -28,11 +28,36 @@ final class CoreTests: XCTestCase {
         var used: [Int:Int]=[:]
         return ranks.map { rank in let suit=used[rank,default:0];used[rank]=suit+1;return Card.deck.first{$0.rank == rank && ($0.rank >= 16 || $0.suit == suit)}! }
     }
+    func testFarmerBlocksWhenLandlordIsNext() throws {
+        var game=Game(); game.turn=0; game.bid(true)
+        while game.phase == .robbing { game.rob(false) }
+        while game.phase == .doubling { game.double(false) }
+        game.hands[0]=cards([6]); game.hands[1]=cards([3,4,5]); game.hands[2]=cards([8,9]); game.turn=1
+        try game.play([game.hands[1][0]])
+        XCTAssertNotNil(game.suggestedMove())
+    }
+    func testRoundDeltaWithPersonalDoubles() throws {
+        var game=Game(); game.turn=0; game.bid(true)
+        while game.phase == .robbing { game.rob(false) }
+        game.double(true); game.double(true); game.double(false)
+        game.hands[0]=cards([3]); try game.play(game.hands[0])
+        XCTAssertEqual(game.roundDelta, 6)
+        XCTAssertEqual(game.scores, [6,-4,-2])
+    }
+    func testCorruptInternalStateIsRejected() throws {
+        let data = try JSONEncoder().encode(Game())
+        var json = try JSONSerialization.jsonObject(with:data) as! [String:Any]
+        json["declined"] = []
+        let broken = try JSONDecoder().decode(Game.self,from:JSONSerialization.data(withJSONObject:json))
+        XCTAssertFalse(broken.isRestorable)
+        XCTAssertTrue(Game().isRestorable)
+    }
     func testPatternsAndComparisons() {
         let cases: [([Int],String)] = [([16,17],"rocket"),([7,7,7,7],"bomb"),([3],"single"),([4,4],"pair"),([5,5,5],"triple"),([3,3,3,6],"tripleSingle"),([4,4,4,9,9],"triplePair"),([4,5,6,7,8],"straight"),([3,3,4,4,5,5],"pairs"),([3,3,3,4,4,4],"triples"),([3,3,3,4,4,4,5,5],"planeSingles"),([3,3,3,4,4,4,5,5,6,6],"planePairs"),([5,5,5,5,3,3],"fourSingles"),([4,4,4,4,5,5,7,7],"fourPairs")]
         for (ranks,kind) in cases { XCTAssertEqual(Rules.classify(cards(ranks))?.kind,kind,"\(ranks)") }
         XCTAssertNil(Rules.classify(cards([11,12,13,14,15])))
-        XCTAssertNil(Rules.classify(cards([3,3,3,4,4,4,16,17])))
+        XCTAssertEqual(Rules.classify(cards([3,3,3,4,4,4,16,17]))?.kind,"planeSingles")
+        XCTAssertEqual(Rules.classify(cards([4,4,4,4,16,17]))?.kind,"fourSingles")
         XCTAssertFalse(Rules.beats(Rules.classify(cards([4,5,6,7,8,9]))!,Rules.classify(cards([3,4,5,6,7]))!))
         XCTAssertTrue(Rules.beats(Rules.classify(cards([3,3,3,3]))!,Rules.classify(cards([15]))!))
         XCTAssertFalse(Rules.beats(Rules.classify(cards([3,3,3,3]))!,Rules.classify(cards([16,17]))!))

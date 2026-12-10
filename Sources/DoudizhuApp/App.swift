@@ -25,6 +25,7 @@ final class TableAudio: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
     private let speech = AVSpeechSynthesizer()
     private var voicePlayer: AVAudioPlayer?
     private var effectPlayer: AVAudioPlayer?
+    private var dealPlayer: AVAudioPlayer?
     private var musicPlayer: AVAudioPlayer?
     private var queue: [Cue] = []
     private var effectOnlyID: ObjectIdentifier?
@@ -66,7 +67,7 @@ final class TableAudio: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
         active = value
         if !value {
             queue.removeAll(); processing = false; utteranceID = nil; effectOnlyID = nil
-            voicePlayer?.stop(); voicePlayer = nil; effectPlayer?.stop(); musicPlayer?.pause()
+            voicePlayer?.stop(); voicePlayer = nil; effectPlayer?.stop(); dealPlayer?.stop(); musicPlayer?.pause()
             speech.stopSpeaking(at: .immediate)
         } else { updateMusic() }
     }
@@ -84,6 +85,12 @@ final class TableAudio: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
         guard active, effectVolume > 0, let path = SoundCatalog.effectPath(phrase: phrase), let url = asset(path) else { return }
         effectPlayer = try? AVAudioPlayer(contentsOf: url)
         effectPlayer?.volume = effectVolume; effectPlayer?.play()
+    }
+    func playDeal() -> Double {
+        guard active, effectVolume > 0, let url = asset("effects/deal.mp3"),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return 1.8 }
+        dealPlayer = player; player.volume = effectVolume
+        return player.play() ? player.duration : 1.8
     }
     private func pump() {
         guard active, !processing else { return }
@@ -153,34 +160,27 @@ final class TableSession: ObservableObject {
     private var hintIndex = 0
     private let saveKey = "doudizhu.game.v1"
     init() {
-        if let data = UserDefaults.standard.data(forKey: "doudizhu.game.v1"), let saved = try? JSONDecoder().decode(Game.self, from: data), Self.valid(saved) { game = saved } else { game = Game(); initialDealPending = true }
+        if let data = UserDefaults.standard.data(forKey: "doudizhu.game.v1") {
+            if let saved = try? JSONDecoder().decode(Game.self, from: data), Self.valid(saved) { game = saved }
+            else { game = Game(); initialDealPending = true; error = "上局存档无法恢复，已开始新局" }
+        } else { game = Game(); initialDealPending = true }
         let defaults = UserDefaults.standard
-        doubleRow = defaults.bool(forKey: "doubleRow")
+        doubleRow = defaults.object(forKey: "doubleRow") as? Bool ?? false
         voice = defaults.object(forKey: "voiceVolume") as? Double ?? 0.85
         effects = defaults.object(forKey: "effectVolume") as? Double ?? 0.6
         music = defaults.object(forKey: "recordedMusicVolumeV2") as? Double ?? 0.2
         slow = defaults.bool(forKey: "slow")
         audio.voiceVolume = Float(voice); audio.effectVolume = Float(effects); audio.musicVolume = Float(music)
     }
-    private static func valid(_ game: Game) -> Bool {
-        guard game.hands.count == 3, game.scores.count == 3, game.doubled.count == 3,
-              game.revealed.count == 3, (0..<3).contains(game.turn), game.bottom.count == 3,
-              game.landlord.map({ (0..<3).contains($0) }) ?? true,
-              game.winner.map({ (0..<3).contains($0) }) ?? true,
-              game.lastPlayer.map({ (0..<3).contains($0) }) ?? true,
-              (0...1).contains(game.passes), game.multiplier > 0,
-              game.hands.allSatisfy({ $0.count <= 20 }) else { return false }
-        let cards = game.hands.flatMap { $0 }
-        let canonical = Dictionary(uniqueKeysWithValues: Card.deck.map { ($0.id,$0) })
-        guard Set(cards.map(\.id)).count == cards.count,
-              (cards + game.bottom + (game.lastMove?.cards ?? [])).allSatisfy({ canonical[$0.id] == $0 }) else { return false }
-        if [.doubling,.playing,.finished].contains(game.phase) && game.landlord == nil { return false }
-        if game.phase == .finished && game.winner == nil { return false }
-        return true
-    }
+    private static func valid(_ game: Game) -> Bool { game.isRestorable }
     var humanTurn: Bool { !dealing && game.turn == 0 && game.phase != .finished }
     var selectedCards: [Card] { game.hands[0].filter { selected.contains($0.id) } }
-    var selectionName: String { selected.isEmpty ? "点选手牌，再点出牌" : Rules.classify(selectedCards)?.name ?? "这些牌还不能组成牌型" }
+    var selectionName: String {
+        guard !selected.isEmpty else { return "点选手牌，再点出牌" }
+        guard let move = Rules.classify(selectedCards) else { return "这些牌还不能组成牌型" }
+        guard Rules.beats(move, game.lastMove) else { return "需要相同牌型且更大的牌" }
+        return move.name
+    }
     var canPlay: Bool {
         guard humanTurn, game.phase == .playing, let move = Rules.classify(selectedCards) else { return false }
         return Rules.beats(move, game.lastMove)
@@ -211,10 +211,10 @@ final class TableSession: ObservableObject {
     func restart() { task?.cancel(); audio.setActive(false); audio.setActive(active); game.deal(); clear(); save(); startDeal() }
     private func startDeal() {
         dealTask?.cancel(); task?.cancel(); dealing = true; dealtCount = 0
-        audio.playEffect("发牌")
+        let interval = audio.playDeal() / 17
         dealTask = Task { [weak self] in
             for count in 1...17 {
-                try? await Task.sleep(for: .milliseconds(105))
+                try? await Task.sleep(for: .seconds(interval))
                 guard !Task.isCancelled, let self else { return }
                 self.dealtCount = count
             }
@@ -265,7 +265,7 @@ final class TableSession: ObservableObject {
                 case .robbing: let yes = self.game.wantsBid(); self.game.rob(yes); phrase = yes ? "抢地主" : "不抢"
                 case .doubling: let yes = self.game.wantsDouble(); self.game.double(yes); phrase = yes ? "加倍" : "不加倍"
                 case .playing:
-                    if let move = self.game.suggestedMove() { try self.game.play(move.cards); phrase = move.name; played = true } else { try self.game.pass(); phrase = "要不起" }
+                    if let move = self.game.suggestedMove() { try self.game.play(move.cards); phrase = move.name; played = true } else { let canBeat = !Rules.legalMoves(hand: self.game.hands[seat], previous: self.game.lastMove).isEmpty; try self.game.pass(); phrase = canBeat ? "不出" : "要不起" }
                 case .finished: return
                 }
                 self.audio.announce(phrase, seat: seat); if played { self.announceRemaining(seat) }; self.save(); self.celebrate(); if self.game.message == "大家都不叫，重新发牌" { self.startDeal() } else { self.schedule() }
@@ -307,6 +307,7 @@ struct TableView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
+                Color(red:0.28,green:0.12,blue:0.06).ignoresSafeArea()
                 if let background = GameArtwork.image("art/courtyard.png") {
                     Image(decorative:background,scale:1).resizable().scaledToFill()
                         .frame(width:geometry.size.width,height:geometry.size.height).clipped().ignoresSafeArea()
@@ -336,7 +337,7 @@ struct TableView: View {
             header.frame(width:width - 32).position(x:width / 2,y:49)
             opponent(2,index:0,height:sprite).position(x:width * 0.105,y:height * 0.28)
             opponent(1,index:2,height:sprite).position(x:width * 0.895,y:height * 0.28)
-            currentPlay.frame(width:min(480,width * 0.47)).position(x:width / 2,y:height * 0.31)
+            currentPlay.frame(width:min(480,width * 0.47)).position(x:width / 2,y:height * ((session.game.lastMove?.cards.count ?? 0) > 10 ? 0.245 : 0.31))
             Text(session.dealing ? "正在发牌…" : session.game.phase == .finished ? result : session.humanTurn ? "轮到您了，慢慢来" : "\(name(session.game.turn))正在思考…")
                 .font(.system(size:25,weight:.bold)).foregroundStyle(ink)
                 .padding(.horizontal,20).padding(.vertical,7)
@@ -351,13 +352,18 @@ struct TableView: View {
             HStack {
                 Text("您的手牌 · \(session.game.hands[0].count) 张").font(.system(size:19,weight:.bold))
                 Spacer()
-                Button(session.doubleRow ? "单排手牌" : "双排大牌") { session.doubleRow.toggle() }
-                    .buttonStyle(.borderedProminent).tint(Color(red:0.45,green:0.25,blue:0.1))
+                Button { session.doubleRow.toggle() } label: {
+                    Text(session.doubleRow ? "单排手牌" : "双排大牌")
+                        .font(.system(size:19,weight:.heavy)).foregroundStyle(ink)
+                        .padding(.horizontal,18).frame(minHeight:44)
+                        .background(LinearGradient(colors:[Color(red:1,green:0.94,blue:0.57),gold,Color(red:0.94,green:0.52,blue:0.08)],startPoint:.top,endPoint:.bottom),in:Capsule())
+                        .overlay(Capsule().strokeBorder(Color(red:0.48,green:0.25,blue:0.06),lineWidth:2))
+                }.buttonStyle(.plain)
             }.foregroundStyle(ink).frame(width:handWidth - 10)
                 .position(x:humanWidth + handWidth / 2,y:height * (session.doubleRow ? 0.58 : 0.655))
             hand(width:handWidth).frame(width:handWidth)
                 .position(x:humanWidth + handWidth / 2,y:height * (session.doubleRow ? 0.755 : 0.79))
-            Text(session.error.isEmpty ? session.selectionName : session.error)
+            Text(session.error.isEmpty ? (session.selected.isEmpty && !session.doubleRow && session.game.hands[0].count >= 17 && handWidth < 800 ? "手牌较密，可点右侧“双排大牌”" : session.selectionName) : session.error)
                 .font(.system(size:18,weight:.semibold)).foregroundStyle(session.error.isEmpty ? ink : Color(red:0.64,green:0.05,blue:0.03))
                 .padding(.horizontal,15).padding(.vertical,4)
                 .background(Color(red:1,green:0.94,blue:0.77).opacity(0.95),in:Capsule())
@@ -422,7 +428,7 @@ struct TableView: View {
         HStack {
             Text("娱乐积分  \(session.game.scores[0])")
             Spacer()
-            Text("本局  ×\(session.game.multiplier)")
+            Text("本局  ×\(session.game.multiplier)\(session.game.doubled[0] ? " · 您已加倍" : "")")
             Spacer()
             Button("取消选牌") { session.clear() }.buttonStyle(.plain).padding(.horizontal,14).padding(.vertical,5)
                 .background(Color(red:0.48,green:0.29,blue:0.14),in:Capsule())
@@ -436,7 +442,7 @@ struct TableView: View {
         }.accessibilityHidden(true)
     }
     private func nameplate(_ seat: Int) -> some View {
-        Text("\(name(seat)) · \(role(seat))")
+        Text("\(name(seat)) · \(role(seat))\(session.game.doubled[seat] ? " · 加倍" : "")")
             .font(.system(size:20,weight:.bold)).foregroundStyle(Color(red:1,green:0.96,blue:0.78))
             .padding(.horizontal,14).padding(.vertical,6)
             .background(Color(red:0.28,green:0.15,blue:0.09).opacity(0.94),in:Capsule())
@@ -454,8 +460,12 @@ struct TableView: View {
                     .accessibilityLabel("剩余\(session.game.hands[seat].count)张")
             }
             if session.game.turn == seat && session.game.phase != .finished {
-                Text("正在出牌").font(.system(size:16,weight:.bold)).foregroundStyle(.white)
+                Text(session.dealing ? "发牌中" : session.game.phase == .bidding ? "正在叫地主" : session.game.phase == .robbing ? "正在抢地主" : session.game.phase == .doubling ? "正在选择加倍" : "正在出牌").font(.system(size:16,weight:.bold)).foregroundStyle(.white)
                     .padding(.horizontal,12).padding(.vertical,3).background(Color(red:0.42,green:0.16,blue:0.06),in:Capsule())
+            }
+            if session.game.lastPlayer != seat && session.game.message == "\(name(seat))：不出" && session.game.phase == .playing {
+                Text("不出").font(.system(size:20,weight:.bold)).foregroundStyle(.white)
+                    .padding(.horizontal,12).padding(.vertical,4).background(Color.brown,in:Capsule())
             }
             if session.game.revealed[seat] {
                 Text(session.game.hands[seat].map(\.rankText).joined(separator:" "))
@@ -471,14 +481,14 @@ struct TableView: View {
                     .font(.system(size:21,weight:.bold)).foregroundStyle(ink)
                     .padding(.horizontal,14).padding(.vertical,5)
                     .background(Color(red:1,green:0.95,blue:0.8).opacity(0.92),in:Capsule())
-                VStack(spacing: -22) {
+                VStack(spacing: -35) {
                     ForEach(0..<(move.cards.count > 10 ? 2 : 1), id: \.self) { row in
                         let perRow = move.cards.count > 10 ? (move.cards.count + 1) / 2 : move.cards.count
                         let start = row * perRow
                         let end = min(start + perRow, move.cards.count)
                         HStack(spacing: -16) {
                             ForEach(Array(move.cards[start..<end])) { card in
-                                CardFace(card:card,large:false,tableCard:true).frame(width:60,height:94)
+                                CardFace(card:card,large:false,tableCard:true).frame(width:60,height:move.cards.count > 10 ? 82 : 94)
                                     .accessibilityLabel("\(card.rankText)\(card.suitText)")
                             }
                         }
@@ -501,7 +511,9 @@ struct TableView: View {
         } else {
             HStack(spacing:20) {
                 switch session.game.phase {
-                case .bidding: GoldButton("不叫", secondary:true) { session.bid(false) }; GoldButton("叫地主") { session.bid(true) }
+                case .bidding:
+                    GoldButton("不叫", secondary:true) { session.bid(false) }; GoldButton("叫地主") { session.bid(true) }
+                    if !session.game.revealed[0] { GoldButton("明牌 ×3") { session.reveal() } }
                 case .robbing: GoldButton("不抢", secondary:true) { session.rob(false) }; GoldButton("抢地主") { session.rob(true) }
                 case .doubling:
                     GoldButton("不加倍",secondary:true) { session.double(false) }; GoldButton("加倍") { session.double(true) }
@@ -541,9 +553,15 @@ struct TableView: View {
     private var result: String {
         guard let winner = session.game.winner else { return "本局结束" }
         let won = winner == session.game.landlord ? session.game.landlord == 0 : session.game.landlord != 0
-        return won ? "🎉 打得漂亮，您赢啦！" : "这局差一点，再来一局！"
+        let delta = session.game.roundDelta ?? 0
+        let score = delta >= 0 ? "+\(delta)" : "\(delta)"
+        return (won ? "🎉 您赢啦！" : "这局差一点！") + " 本局积分 \(score)"
     }
-    private func role(_ seat: Int) -> String { session.game.landlord == nil ? "等待叫牌" : session.game.landlord == seat ? "地主" : (session.game.landlord != 0 && seat != 0 ? "队友" : "农民") }
+    private func role(_ seat: Int) -> String {
+        if session.game.phase == .bidding { return "等待叫牌" }
+        if session.game.phase == .robbing { return session.game.landlord == seat ? "暂时领先" : "抢地主" }
+        return session.game.landlord == seat ? "地主" : (session.game.landlord != 0 && seat != 0 ? "队友" : "农民")
+    }
     private func name(_ seat: Int) -> String { seat == 0 ? "您" : seat == 1 ? "小周" : "小兰" }
     private var settings: some View {
         NavigationStack {
@@ -560,7 +578,7 @@ struct TableView: View {
                             .font(.title3.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                         Button("试听：勾、皮蛋、老kei、es") { session.audition() }
                             .buttonStyle(.borderedProminent).controlSize(.large)
-                        Text("报牌与音效使用本地原声素材，支持离线播放。点击试听可听 J、Q、K、A 的实际录音；未包含的台词由系统中文语音补充。素材口音不等同于湖州方言。背景音乐默认关闭，可单独调节。")
+                        Text("报牌与音效使用本地原声素材，支持离线播放。点击试听可听 J、Q、K、A 的实际录音；未包含的台词由系统中文语音补充。素材口音不等同于湖州方言。背景音乐默认音量为20%，可单独调节。")
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     Divider()
