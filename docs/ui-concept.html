@@ -1,0 +1,105 @@
+<div id="family-ddz-design" class="viz-carousel" aria-label="斗地主手牌布局设计" data-previous-label="上一种" data-next-label="下一种">
+  <section data-variant="经典大字单排" aria-label="经典大字单排设计">
+    <div class="ddz-game" aria-label="亲友斗地主牌桌示意">
+      <div class="ddz-sky" aria-hidden="true"><span>☁</span><span>☁</span></div>
+      <header class="ddz-top"><span class="ddz-brand">亲友斗地主</span><div class="ddz-bottom">底牌 <span>K♦</span><span>9♣</span><span>4♥</span></div><span class="ddz-mode">轻松局 · 离线</span></header>
+      <div class="ddz-players"><div class="ddz-player"><div class="ddz-avatar" aria-hidden="true">👩🏻‍🌾</div><b>小兰 · 队友</b><span>还剩 12 张</span></div><div class="ddz-last"><div>地主出了：对 J</div><div class="ddz-played"><span>J<br>♠</span><span class="ddz-red">J<br>♥</span></div></div><div class="ddz-player"><div class="ddz-avatar" aria-hidden="true">👨🏻‍🌾</div><b>老周 · 地主</b><span>还剩 9 张</span></div></div>
+      <div class="ddz-table">
+        <div class="ddz-turn" aria-live="polite">轮到您了，慢慢来</div>
+        <div class="ddz-actions"><button type="button" class="ddz-blue" data-action="pass">不出</button><button type="button" data-action="hint">提示</button><button type="button" class="ddz-main" data-action="play" disabled>出牌</button></div>
+        <div class="ddz-hand-label"><b>您 · 农民</b><span>手牌 17 张</span></div>
+        <div class="ddz-hand" aria-label="您的手牌，当前未选牌"></div>
+        <div class="ddz-foot"><button type="button" data-action="settings">声音设置</button><span class="ddz-state" aria-live="polite">轻松打牌，不限时</span><button type="button" data-action="clear">取消选牌</button></div>
+        <div class="ddz-sound" hidden><label>报牌声音 <input type="range" min="0" max="100" value="85" aria-label="报牌音量"></label><label>牌桌音效 <input type="range" min="0" max="100" value="65" aria-label="音效音量"></label><label>背景音乐 <input type="range" min="0" max="100" value="25" aria-label="音乐音量"></label><button type="button" data-action="settings">收起设置</button></div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="超大字双排" aria-label="超大字双排设计" hidden></section>
+</div>
+<style>
+#family-ddz-design{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+#family-ddz-design .ddz-game{--ddz-ink:#35220d;--ddz-red:#b52220;position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(#8ad9f3 0%,#e4f6e4 28%,#8ca56b 40%,#b47739 41%);color:var(--ddz-ink);min-height:610px}
+#family-ddz-design .ddz-sky{position:absolute;inset:20px 0 auto;height:150px;display:flex;justify-content:space-around;color:#fff9e8;font-size:80px;opacity:.7;pointer-events:none}
+#family-ddz-design .ddz-sky:after{content:"";position:absolute;top:95px;left:-8%;width:115%;height:100px;border-radius:50% 50% 0 0;background:linear-gradient(155deg,#70a979,#c6d99b)}
+#family-ddz-design .ddz-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:20px 24px 8px;flex-wrap:wrap}
+#family-ddz-design .ddz-brand{font-size:24px;font-weight:750;color:#68400c;text-shadow:0 1px #fff8d3}
+#family-ddz-design .ddz-mode{font-size:16px;font-weight:650;background:#fff6d9;border-radius:20px;padding:8px 12px}
+#family-ddz-design .ddz-bottom{display:flex;align-items:center;gap:5px;font-size:16px;font-weight:650}
+#family-ddz-design .ddz-bottom span{padding:7px;background:#fffef6;border-radius:5px;box-shadow:0 2px 3px #57421e30;font-size:20px}
+#family-ddz-design .ddz-players{position:relative;display:grid;grid-template-columns:1fr 1.7fr 1fr;align-items:center;gap:12px;padding:8px 28px 0;min-height:170px}
+#family-ddz-design .ddz-player{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:18px}
+#family-ddz-design .ddz-player b{background:#fff6d9;border-radius:14px;padding:3px 10px;font-size:18px}
+#family-ddz-design .ddz-player>span{background:#344b39;color:#fff9df;padding:4px 10px;border-radius:10px;font-weight:650}
+#family-ddz-design .ddz-avatar{width:78px;height:78px;border:4px solid #ffdf91;border-radius:50%;background:#ffe4b5;box-shadow:0 3px 0 #99652e;font-size:55px;line-height:78px}
+#family-ddz-design .ddz-last{text-align:center;font-size:19px;font-weight:650;align-self:center}
+#family-ddz-design .ddz-played{display:flex;justify-content:center;gap:6px;margin-top:8px}
+#family-ddz-design .ddz-played span{background:#fffef7;color:#222526;border-radius:7px;padding:5px 15px;font-family:Georgia,serif;font-size:33px;line-height:1;box-shadow:0 2px 4px #4a372333}
+#family-ddz-design .ddz-played .ddz-red{color:var(--ddz-red)}
+#family-ddz-design .ddz-table{position:relative;background:radial-gradient(ellipse at 50% 0,#ffedba,#efc17f 80%);border:7px solid #a96932;border-bottom:0;border-radius:45% 45% 0 0 / 45px 45px 0 0;padding:20px 24px 16px;box-shadow:inset 0 3px 0 #ffeab3;min-height:390px}
+#family-ddz-design .ddz-turn{text-align:center;font-size:23px;font-weight:700;min-height:32px;margin:0 0 12px;color:#63400f}
+#family-ddz-design .ddz-actions{display:flex;justify-content:center;gap:16px;margin-bottom:26px;flex-wrap:wrap}
+#family-ddz-design button{font:650 21px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#56300b;border:2px solid #aa691d;background:linear-gradient(#fff29a,#ffc335 65%,#f1a121);border-radius:22px;padding:11px 28px;min-height:50px;box-shadow:0 3px 0 #9d641c;touch-action:manipulation}
+#family-ddz-design button.ddz-blue{background:linear-gradient(#d2f0fc,#9ac9de);border-color:#4b788d;box-shadow:0 3px 0 #4b788d;color:#183b4d}
+#family-ddz-design button.ddz-main{background:linear-gradient(#ffe375,#ffa629);min-width:134px}
+#family-ddz-design button:disabled{opacity:.48}
+#family-ddz-design .ddz-hand-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;margin-bottom:16px}
+#family-ddz-design .ddz-hand{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));padding-bottom:10px;gap:0;min-height:130px;align-content:start}
+#family-ddz-design .ddz-card{position:relative;box-sizing:border-box;min-width:0;border:1px solid #c5b5a2;background:linear-gradient(115deg,#fffefb,#f7f4e9);color:#20282a;border-radius:6px;min-height:124px;padding:7px 0 0 4px;font:650 31px/1.05 Georgia,"Songti SC",serif;box-shadow:0 4px 6px #70421122;white-space:nowrap}
+#family-ddz-design .ddz-card:last-child{padding-right:3px}
+#family-ddz-design .ddz-card.ddz-red{color:var(--ddz-red)}
+#family-ddz-design .ddz-card small{display:block;font-size:24px;margin-top:6px}
+#family-ddz-design .ddz-card.ddz-joker{font-family:"PingFang SC",sans-serif;font-size:22px;writing-mode:vertical-rl;padding:5px 3px;letter-spacing:2px}
+#family-ddz-design .ddz-card.ddz-selected{transform:translateY(-13px);background:#fff8c8;border:2px solid #af6504;box-shadow:0 0 0 2px #ffcf5a}
+#family-ddz-design .ddz-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+#family-ddz-design .ddz-foot button,#family-ddz-design .ddz-sound button{font-size:16px;padding:8px 13px;min-height:44px;border-radius:14px}
+#family-ddz-design .ddz-state{font-size:17px;font-weight:600;text-align:center;flex:1}
+#family-ddz-design .ddz-sound{margin-top:20px;padding:18px;background:#fff4d9;border-radius:16px}
+#family-ddz-design .ddz-sound:not([hidden]){display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center}
+#family-ddz-design .ddz-sound label{display:flex;flex-direction:column;gap:8px;font-size:17px;min-width:140px}
+#family-ddz-design .ddz-sound input{max-width:100%;accent-color:#a95712}
+#family-ddz-design .ddz-large .ddz-hand{grid-template-columns:repeat(9,minmax(0,1fr));gap:9px;min-height:270px}
+#family-ddz-design .ddz-large .ddz-card{font-size:38px;min-height:120px;padding:8px}
+#family-ddz-design .ddz-large .ddz-card small{font-size:30px}
+#family-ddz-design .ddz-large .ddz-card.ddz-joker{font-size:24px;padding:8px}
+#family-ddz-design .ddz-large .ddz-actions{margin-bottom:23px}
+#family-ddz-design .ddz-large .ddz-table{padding-bottom:16px}
+@media(min-width:700px){#family-ddz-design .ddz-game:not(.ddz-large) .ddz-table{padding-bottom:150px}}
+@media(max-width:600px){#family-ddz-design .ddz-brand{font-size:20px}#family-ddz-design .ddz-top{padding:16px 14px 8px}#family-ddz-design .ddz-mode{font-size:14px}#family-ddz-design .ddz-players{padding:8px 10px;gap:5px;grid-template-columns:1fr 1fr 1fr}#family-ddz-design .ddz-player,#family-ddz-design .ddz-player b{font-size:14px}#family-ddz-design .ddz-avatar{width:56px;height:56px;font-size:40px;line-height:56px}#family-ddz-design .ddz-last{font-size:16px}#family-ddz-design .ddz-table{padding:18px 10px 14px;border-width:4px}#family-ddz-design .ddz-hand,#family-ddz-design .ddz-large .ddz-hand{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#family-ddz-design .ddz-card,#family-ddz-design .ddz-large .ddz-card{min-height:100px;font-size:30px;padding:6px}#family-ddz-design .ddz-card.ddz-joker,#family-ddz-design .ddz-large .ddz-card.ddz-joker{font-size:21px;padding:6px}#family-ddz-design button{font-size:20px;padding:10px 18px}#family-ddz-design .ddz-actions{gap:9px}#family-ddz-design button.ddz-main{min-width:96px}#family-ddz-design .ddz-turn{font-size:21px}#family-ddz-design .ddz-foot{gap:8px}#family-ddz-design .ddz-state{flex-basis:100%;order:3}#family-ddz-design .ddz-bottom span{font-size:17px}}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('family-ddz-design');
+  const variants = root.querySelectorAll('section[data-variant]');
+  const largeGame = variants[0].querySelector('.ddz-game').cloneNode(true);
+  largeGame.classList.add('ddz-large');
+  largeGame.setAttribute('aria-label','超大字双排牌桌示意');
+  variants[1].appendChild(largeGame);
+  const cards = [['大王',''],['小王',''],['2','♠'],['A','♥'],['A','♣'],['K','♦'],['Q','♠'],['Q','♥'],['J','♣'],['10','♦'],['9','♠'],['8','♥'],['7','♣'],['6','♦'],['5','♠'],['4','♥'],['3','♣']];
+  root.querySelectorAll('.ddz-game').forEach(game => {
+    const hand = game.querySelector('.ddz-hand');
+    cards.forEach(([rank,suit]) => {
+      const card = document.createElement('span');
+      card.className='ddz-card'+(['♥','♦'].includes(suit)||rank==='大王'?' ddz-red':'')+(suit===''?' ddz-joker':'');
+      card.textContent=rank;
+      card.dataset.rank=rank;
+      if(suit){const symbol=document.createElement('small');symbol.textContent=suit;card.appendChild(symbol);}
+      hand.appendChild(card);
+    });
+    const status=game.querySelector('.ddz-turn');
+    const detail=game.querySelector('.ddz-state');
+    const play=game.querySelector('[data-action="play"]');
+    game.addEventListener('click',e=>{
+      const button=e.target.closest('button[data-action]');
+      if(!button)return;
+      const action=button.dataset.action;
+      if(action==='settings'){const panel=game.querySelector('.ddz-sound');panel.hidden=!panel.hidden;return;}
+      game.querySelectorAll('.ddz-card').forEach(card=>card.classList.toggle('ddz-selected',action==='hint'&&card.dataset.rank==='Q'));
+      play.disabled=action!=='hint';
+      hand.setAttribute('aria-label',action==='hint'?'您的手牌，已选中对Q':'您的手牌，当前未选牌');
+      status.textContent=action==='hint'?'已选：对 Q，可以大过对 J':action==='pass'?'不出 · 轮到下一位':action==='play'?'您出了：对 Q':'轮到您了，慢慢来';
+      detail.textContent=action==='hint'?'提示只帮您选牌，点「出牌」才打出':action==='play'?'界面状态示意':'轻松打牌，不限时';
+    });
+    if(globalThis.Tweak){const options={cardSize:game.classList.contains('ddz-large')?38:31};const tweak=new Tweak({container:game,onChange:()=>game.querySelectorAll('.ddz-card:not(.ddz-joker)').forEach(c=>c.style.fontSize=options.cardSize+'px')});tweak.addSlider(options,'cardSize',{label:'手牌字号',min:28,max:44,unit:'px'});}
+  });
+})();
+</script>

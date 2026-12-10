@@ -1,0 +1,866 @@
+{
+  "source": "https://github.com/palemoky/fight-the-landlord",
+  "commit": "4494d25ac4d245211cd7d6a70f1cd27ef360c462",
+  "files": [
+    {
+      "path": "bgm/bgm_normal.mp3",
+      "bytes": 244759,
+      "sha256": "70942be455fab364e3359d62d7bf8b540ffec061844a619622ebee639f4950c1"
+    },
+    {
+      "path": "bgm/bgm_warning.mp3",
+      "bytes": 252282,
+      "sha256": "3705b12acd76306ced54ca35093bcf2f1a34bcc319209c2e1736500b3c36cd4d"
+    },
+    {
+      "path": "bgm/bgm_warning2.mp3",
+      "bytes": 258551,
+      "sha256": "baa4a0dfddf20f80d147ba65fd9c624518c05a4b9723217766b4cac31d1ec697"
+    },
+    {
+      "path": "effects/bomb.mp3",
+      "bytes": 12791,
+      "sha256": "713804e927326dce9eefe1a67344ef890af25e8814914e8045a0596dfa5e2e96"
+    },
+    {
+      "path": "effects/deal.mp3",
+      "bytes": 31181,
+      "sha256": "c222333e0a8ab49c8f12b79987e2749c9b34524d1f2c8fc5fc39704f158bda98"
+    },
+    {
+      "path": "effects/lose.mp3",
+      "bytes": 47064,
+      "sha256": "64c49aea4f994432f923d17e4666d5c30bb55a00fba177f2de0a95a9bd1de2db"
+    },
+    {
+      "path": "effects/plane.mp3",
+      "bytes": 13836,
+      "sha256": "78f957db801cdc3a0965e422e467137dfbdb7c1ae7736a8812cdd57dd20fcd94"
+    },
+    {
+      "path": "effects/play.mp3",
+      "bytes": 4641,
+      "sha256": "51c267f2c02e8d9983c02dc99c8304a17b3e2a632972f2cc7d0541b7c4209af3"
+    },
+    {
+      "path": "effects/reveal.mp3",
+      "bytes": 5712,
+      "sha256": "31e8bd6f84917cd4936f9d4be420b4fff08a1aa259f4d22cd99cfe195670f0c6"
+    },
+    {
+      "path": "effects/straight.mp3",
+      "bytes": 11328,
+      "sha256": "dcfcc99e4d1b3de6200a7c2240071c5df5e73f48808fb172900045ef1aa5e393"
+    },
+    {
+      "path": "effects/turn.mp3",
+      "bytes": 6731,
+      "sha256": "e0f08e5a7351458d1c231775bca50504f262be1a7e98fc0f3516814d36d7ae89"
+    },
+    {
+      "path": "effects/warning.mp3",
+      "bytes": 6940,
+      "sha256": "9e611919082467cd730c876d314b219601ce211e202614a1707ebb4211f314db"
+    },
+    {
+      "path": "effects/win.mp3",
+      "bytes": 33508,
+      "sha256": "9cbde4e46fcff3979384d3adc86ed47a2c469c76af26a3b2c9b30407fcb2abd6"
+    },
+    {
+      "path": "voices/female/alert/last1.mp3",
+      "bytes": 8377,
+      "sha256": "ea18fc9754e90f5ba518786c82af3433ebd873a04dde5ffa65bd3403378748ce"
+    },
+    {
+      "path": "voices/female/alert/last2.mp3",
+      "bytes": 16370,
+      "sha256": "1566bafa1346e7fe5d3f396e02244c10b6e3532c90c6b1d0a4b5acd91e935267"
+    },
+    {
+      "path": "voices/female/beat/beat.mp3",
+      "bytes": 7280,
+      "sha256": "9560909a6e10ffb678eaace64fc8ca21a9f9929080864f661c4479db2370273b"
+    },
+    {
+      "path": "voices/female/beat/beat_bigger.mp3",
+      "bytes": 5712,
+      "sha256": "0b8a7817792e01364002d22ab9fa87f823b88309d1ff6c0ca549e4ae34a01a71"
+    },
+    {
+      "path": "voices/female/beat/beat_cover.mp3",
+      "bytes": 5556,
+      "sha256": "454d9a2d5df9de13314419c1dea85a0f7ce8e9de16b0f6f36f9963b26b8058a3"
+    },
+    {
+      "path": "voices/female/bid/bid_call.mp3",
+      "bytes": 6183,
+      "sha256": "eb6858efb3f741fd17f952b93c119a0c28cba146f6da7a27a3cbfb12243a4f6e"
+    },
+    {
+      "path": "voices/female/bid/bid_grab.mp3",
+      "bytes": 6183,
+      "sha256": "b79d9725d53a6d213fc7f73798f84ddefecbcb3ae51f69960f878adfd44fe13d"
+    },
+    {
+      "path": "voices/female/bid/bid_grab2.mp3",
+      "bytes": 8377,
+      "sha256": "661e5229757808190927fd005d2ad7529c432a53781dd592aec43da5e38bcc34"
+    },
+    {
+      "path": "voices/female/bid/bid_grab3.mp3",
+      "bytes": 5399,
+      "sha256": "287328f51ffa93424111779eb11a9496752bf8494a899bc730f61e587b30f1a5"
+    },
+    {
+      "path": "voices/female/bid/bid_nocall.mp3",
+      "bytes": 6183,
+      "sha256": "e6a6b467ab9537898bd5eb5a73916c7dc16a0c7812e0d57b4f689c3e686167c5"
+    },
+    {
+      "path": "voices/female/bid/bid_nograb.mp3",
+      "bytes": 5086,
+      "sha256": "a910bd2520d020a359f403111be5dcc1f2bcca2c197bb4a11929aacf6c294687"
+    },
+    {
+      "path": "voices/female/bid/double.mp3",
+      "bytes": 5399,
+      "sha256": "593d86bbd8084143c1abf2a855235989f48bec3421c0515736c51289e1eca8af"
+    },
+    {
+      "path": "voices/female/bid/nodouble.mp3",
+      "bytes": 6026,
+      "sha256": "9d922ab39b6afd2766e44c8c079b8f958e9a6d574ea02598ec1227202d04a93d"
+    },
+    {
+      "path": "voices/female/misc/reveal.mp3",
+      "bytes": 5712,
+      "sha256": "4b6100eb79653f74674dfa9ee1917005331e7b5aab73b6fd9781dcd5f55828ee"
+    },
+    {
+      "path": "voices/female/msgs/be_friends.mp3",
+      "bytes": 32226,
+      "sha256": "1e556b5df7ba15a3c64e7381bebf3ead522ed8f857cdf3d7e178b861e8d4c9df"
+    },
+    {
+      "path": "voices/female/msgs/brb.mp3",
+      "bytes": 19897,
+      "sha256": "95bf8ace7be3e556a5b201ab72a4aede0ba327695430e69d65899266d6e89f96"
+    },
+    {
+      "path": "voices/female/msgs/disconnected.mp3",
+      "bytes": 20733,
+      "sha256": "116b187e188a152ea6a6312090c837f615ceb84c1c7438d46969e28f006e8e95"
+    },
+    {
+      "path": "voices/female/msgs/dont_leave.mp3",
+      "bytes": 24703,
+      "sha256": "05df2430b839635156b35d5ba7e562ce7077d7492deb9386037da0b799184b4e"
+    },
+    {
+      "path": "voices/female/msgs/good_game.mp3",
+      "bytes": 18852,
+      "sha256": "eb282e97897f0087fe2975f04b51cb5f7c3f0b9248d67fe25e264c565fa4f2c8"
+    },
+    {
+      "path": "voices/female/msgs/goodbye.mp3",
+      "bytes": 21150,
+      "sha256": "7054c5f9414de6897e2facab3aece9f5d34bafd7aa2e25539eea3b72be5fee30"
+    },
+    {
+      "path": "voices/female/msgs/hello.mp3",
+      "bytes": 22822,
+      "sha256": "e3e32e5babd43c825c58e6830035adf9146a8324dca043f1d96ccc139939b70a"
+    },
+    {
+      "path": "voices/female/msgs/hurry_up.mp3",
+      "bytes": 21568,
+      "sha256": "9bfd86422c74708184b67321597143016be103ed79dd0f333d4a4ccedcc49d08"
+    },
+    {
+      "path": "voices/female/msgs/leaving.mp3",
+      "bytes": 26793,
+      "sha256": "3a149320cf87357f6e078667a8d59091125ff2d961365041c679b4cb9efb0dbe"
+    },
+    {
+      "path": "voices/female/msgs/mm_or_gg.mp3",
+      "bytes": 25748,
+      "sha256": "ff95c511c7336c992dd2800adaf005b2fb01e0fa078c152efd5a2fa2a5c7a132"
+    },
+    {
+      "path": "voices/female/msgs/nice_play.mp3",
+      "bytes": 14881,
+      "sha256": "5a94bf7b0d26166f4587acbf9e8a18907ebff2f2f8c60e57d4c988a092af613e"
+    },
+    {
+      "path": "voices/female/msgs/stop_arguing.mp3",
+      "bytes": 28047,
+      "sha256": "5fbadca1b55bbb83f70fd8b3f4cf6386785a24ea62cc76a6bfc70e0cea18be68"
+    },
+    {
+      "path": "voices/female/pair/pair_10.mp3",
+      "bytes": 5242,
+      "sha256": "b40156a7bb16b87d26a238be05d2b991579596b6f11ae767b144c24701161756"
+    },
+    {
+      "path": "voices/female/pair/pair_2.mp3",
+      "bytes": 4615,
+      "sha256": "f7aa93335d7126cfb9ddd2becceb51fd3b0c2c4df19ed2d621b9c4c369bdd5bf"
+    },
+    {
+      "path": "voices/female/pair/pair_3.mp3",
+      "bytes": 4615,
+      "sha256": "bf6affac0dd0dcf25dca73748e1495d948abc3b891ef5b7d609b639cc7c6f7e2"
+    },
+    {
+      "path": "voices/female/pair/pair_4.mp3",
+      "bytes": 5242,
+      "sha256": "9a360d406e5d163b63def9e3499bb21f0d2cd8d0fdd51252ce99a6c22ff33ad3"
+    },
+    {
+      "path": "voices/female/pair/pair_5.mp3",
+      "bytes": 4615,
+      "sha256": "c0ff50ccf9d4d534cd26a2797da6b4073be158e60bb95ff5092b2c1a5d10ba1e"
+    },
+    {
+      "path": "voices/female/pair/pair_6.mp3",
+      "bytes": 4615,
+      "sha256": "cfc23379bb608fde5715c7e2f2185557bce874fe72c1b04e6e1e7f145df72623"
+    },
+    {
+      "path": "voices/female/pair/pair_7.mp3",
+      "bytes": 4459,
+      "sha256": "ea80b6e6ef631b1f55ddb176b3e1bbfbf6f1e44b3e488800f7155d20f99846c9"
+    },
+    {
+      "path": "voices/female/pair/pair_8.mp3",
+      "bytes": 4615,
+      "sha256": "9e4147abea065175389c7efd8841fae298ecaeba17f81d41a2f93f2de9d6775a"
+    },
+    {
+      "path": "voices/female/pair/pair_9.mp3",
+      "bytes": 5869,
+      "sha256": "ad650c0ad17b1a32043a5d46bc929bd0f12de6d916cb1bdc4ec49adf86d6054b"
+    },
+    {
+      "path": "voices/female/pair/pair_A.mp3",
+      "bytes": 4459,
+      "sha256": "be7a51bf556e42bbb98315bd614a4cfb29bfd69e008fb596e9ea02623e5dbbde"
+    },
+    {
+      "path": "voices/female/pair/pair_J.mp3",
+      "bytes": 4302,
+      "sha256": "da20c81cdd264102049f709d4c9cb4d8c5f1339fc2f668bed16581e757126680"
+    },
+    {
+      "path": "voices/female/pair/pair_K.mp3",
+      "bytes": 3518,
+      "sha256": "672717146d87b6f713a89ad6c47d2eac93dc6f19202b358b0e0662a36830923a"
+    },
+    {
+      "path": "voices/female/pair/pair_Q.mp3",
+      "bytes": 4302,
+      "sha256": "b2e4e09428d1f8e889c788fbbd142e67074f6c90196f38f3da74c122597ba539"
+    },
+    {
+      "path": "voices/female/pass/pass_buyao.mp3",
+      "bytes": 4772,
+      "sha256": "f41b66643d55d1f09ecf2727b14c4447447d87ec115946e2449fdfdb4f21ef33"
+    },
+    {
+      "path": "voices/female/pass/pass_guo.mp3",
+      "bytes": 3048,
+      "sha256": "0364a42cc0437c27682429ca1438a1da59376d639faac56882c134ebf49d8597"
+    },
+    {
+      "path": "voices/female/pass/pass_kan.mp3",
+      "bytes": 3832,
+      "sha256": "1a4122c242c05ff8cdca3ba1319d2e53b15f916be0853b21ded723b307dc898f"
+    },
+    {
+      "path": "voices/female/pass/pass_yaobuqi.mp3",
+      "bytes": 7750,
+      "sha256": "453407f9704de2a26e34391610fd647e33ea0a6c9c3159c0ba4332b43f811629"
+    },
+    {
+      "path": "voices/female/single/single_10.mp3",
+      "bytes": 4145,
+      "sha256": "dfbfc732ab373ca4c0cc46b34ef75db0104601aecf06b8b74f470868e228cb59"
+    },
+    {
+      "path": "voices/female/single/single_2.mp3",
+      "bytes": 3832,
+      "sha256": "083fc8d957fe1a41822e859490cb00477ebfac1bb82ed3fcbc26653eb8f5e119"
+    },
+    {
+      "path": "voices/female/single/single_3.mp3",
+      "bytes": 4302,
+      "sha256": "2690cee3da22b7cc8a0488c644b9956573f1dce4bbc4de0bc2ee8333b5b92cdc"
+    },
+    {
+      "path": "voices/female/single/single_4.mp3",
+      "bytes": 4302,
+      "sha256": "cd15ae739c4ee562f4c157bb8d83b4b9f1b4cd251db434d62b52a50f24f1f0ce"
+    },
+    {
+      "path": "voices/female/single/single_5.mp3",
+      "bytes": 4772,
+      "sha256": "371ec1cad8ac8421631fc328dd39922cf463777d473766067a72efeb430d4079"
+    },
+    {
+      "path": "voices/female/single/single_6.mp3",
+      "bytes": 3205,
+      "sha256": "45751cda81c2ee971fd83eab8e318b0b2ba40965d9e2cfb658f2ffdd4c5b7a39"
+    },
+    {
+      "path": "voices/female/single/single_7.mp3",
+      "bytes": 4145,
+      "sha256": "4a23f144410d9340582d4f7902e83189cb8569c6c5697e9d4d188328d9f1b535"
+    },
+    {
+      "path": "voices/female/single/single_8.mp3",
+      "bytes": 3361,
+      "sha256": "28ff0f96d823838e997a81fca9e51e6f31b26baf0bcbe841b429b94154e734a0"
+    },
+    {
+      "path": "voices/female/single/single_9.mp3",
+      "bytes": 4929,
+      "sha256": "90a0ba9b92f5c7734c9b4f6116de3781cb352a1a7db16176f8d64582c28a0cdf"
+    },
+    {
+      "path": "voices/female/single/single_A.mp3",
+      "bytes": 3832,
+      "sha256": "5cfaee2e07504b1a99fc9e9b882b31f09f6b0428cfaa2251e0bb0bdef27a7e5f"
+    },
+    {
+      "path": "voices/female/single/single_J.mp3",
+      "bytes": 3675,
+      "sha256": "a69aa444d137a79b26cb5dd13a9a1f8287402815b72615cce878e00f3de524ad"
+    },
+    {
+      "path": "voices/female/single/single_K.mp3",
+      "bytes": 3361,
+      "sha256": "beea833f47136bbbd45f9abbf01dd1682c11de724912f7014fe8d6abeeb963bc"
+    },
+    {
+      "path": "voices/female/single/single_Q.mp3",
+      "bytes": 3988,
+      "sha256": "bafa79e35c75b2119cd63f26011ae6bf6684bcd98342012c033855afd8729474"
+    },
+    {
+      "path": "voices/female/single/single_joker_big.mp3",
+      "bytes": 5242,
+      "sha256": "bf208abd6d8adb4b1d6e10b25049644e8338a1f0b5e2e6ffafcc5f73da2caa59"
+    },
+    {
+      "path": "voices/female/single/single_joker_small.mp3",
+      "bytes": 5399,
+      "sha256": "f6f308a9e567001bb736393e7da57838f8959a95d5a4c2d060cf9628bf863579"
+    },
+    {
+      "path": "voices/female/trio/trio_10.mp3",
+      "bytes": 6653,
+      "sha256": "038c6ee310f871da91258065a5c79596653d81e07ecaf63b00da455d62e0ce76"
+    },
+    {
+      "path": "voices/female/trio/trio_2.mp3",
+      "bytes": 6183,
+      "sha256": "9c5dfc6dde788b0d71e799ea61a102d667cd1cdb2d0d67f1122ae44fb12a7623"
+    },
+    {
+      "path": "voices/female/trio/trio_3.mp3",
+      "bytes": 6496,
+      "sha256": "41259fad0b45445430467c1d2c66d059a5e4f5e4377e1d2171a4476fb68af19e"
+    },
+    {
+      "path": "voices/female/trio/trio_4.mp3",
+      "bytes": 6496,
+      "sha256": "b488f1dc90bd6ebe3c4ee650736a50993ebbf6395f8acdcf375f1525dad5d511"
+    },
+    {
+      "path": "voices/female/trio/trio_5.mp3",
+      "bytes": 6966,
+      "sha256": "21373fd36ea8233603790fb3c591f721e6fd24b2b60fd7dc9d97e52334f66fb0"
+    },
+    {
+      "path": "voices/female/trio/trio_6.mp3",
+      "bytes": 5869,
+      "sha256": "f460aaf54f71687be95065a56ea6dea13614937656732f577ecd101e59aab686"
+    },
+    {
+      "path": "voices/female/trio/trio_7.mp3",
+      "bytes": 6496,
+      "sha256": "9f167f0a7afa135ea70e2c000256a4610d8dc869c25d5fd22b8e315ac8fb4be0"
+    },
+    {
+      "path": "voices/female/trio/trio_8.mp3",
+      "bytes": 6496,
+      "sha256": "32c1b6cde4ca1b122307f9489075ef680b46814c6ad26151698879fa3e363de3"
+    },
+    {
+      "path": "voices/female/trio/trio_9.mp3",
+      "bytes": 6496,
+      "sha256": "934d9b96a0d15f192e3c664b5704de999c8bc745c4d9c0dffb43711f8d3b746c"
+    },
+    {
+      "path": "voices/female/trio/trio_A.mp3",
+      "bytes": 6339,
+      "sha256": "68e560b563d79e4a987090f98f4a4f662f58ad2e211c29e21a43bc461e062c5b"
+    },
+    {
+      "path": "voices/female/trio/trio_J.mp3",
+      "bytes": 6339,
+      "sha256": "0c0091b623a5949cba97343a5f3aca05433f8f354d482d0f2aed031a5f7b729c"
+    },
+    {
+      "path": "voices/female/trio/trio_K.mp3",
+      "bytes": 6026,
+      "sha256": "30708e6bf5784f5f395097998907a28dd4a39241feda47668e61b64db11b3d41"
+    },
+    {
+      "path": "voices/female/trio/trio_Q.mp3",
+      "bytes": 6339,
+      "sha256": "e6f2f3848f423d5594ba9f355addd46b112c5a137ccbfba463064d10a8c1eca4"
+    },
+    {
+      "path": "voices/female/type/type_bomb.mp3",
+      "bytes": 3988,
+      "sha256": "a890260a67b0cb8e3805b1579648449bece7e8589224e60d16f972ecb8d77457"
+    },
+    {
+      "path": "voices/female/type/type_four_two.mp3",
+      "bytes": 4615,
+      "sha256": "448d6650af5074fac26b669e99e2068dc92a178eadf12c0e8c74adf924db887c"
+    },
+    {
+      "path": "voices/female/type/type_four_twopair.mp3",
+      "bytes": 8377,
+      "sha256": "64f4e4cc9aff49f138f3b551838feb2834b938041dc15863c395a3f15106408d"
+    },
+    {
+      "path": "voices/female/type/type_pairstraight.mp3",
+      "bytes": 4145,
+      "sha256": "2dd0a5b0223cd2bf0193d892867d1eff7d8774f7dba5865e16b6eafb282d2a56"
+    },
+    {
+      "path": "voices/female/type/type_plane.mp3",
+      "bytes": 6339,
+      "sha256": "f2217fe3ea37faa732f72f74d9d0ed2afe0bd7b204fa66451be3a24cf5218785"
+    },
+    {
+      "path": "voices/female/type/type_rocket.mp3",
+      "bytes": 5869,
+      "sha256": "3cb855ff7e62e6ef73e042e09aa08735d4305ee67a6c8b044102234de9a34782"
+    },
+    {
+      "path": "voices/female/type/type_straight.mp3",
+      "bytes": 6026,
+      "sha256": "d2bda7cdcd41dd40b0285fa9721ee24f64a2b2bfc2edf4d08c27c11afa10b036"
+    },
+    {
+      "path": "voices/female/type/type_trio_pair.mp3",
+      "bytes": 7437,
+      "sha256": "33582d541e0a93c5c0b79164b81659a2c94d8a9501cf127045215c1c2da6e469"
+    },
+    {
+      "path": "voices/female/type/type_trio_single.mp3",
+      "bytes": 5869,
+      "sha256": "0be861c2ec610af9767bbe10260883dccd6b691248d42015d601784d00b0568b"
+    },
+    {
+      "path": "voices/male/alert/last1.mp3",
+      "bytes": 10415,
+      "sha256": "d7f7050148b56aab30413bf995a50a3407c6bdd0c9847c294023ecc315bb87c8"
+    },
+    {
+      "path": "voices/male/alert/last2.mp3",
+      "bytes": 14019,
+      "sha256": "ff585bc9482981f49158f475f1c75fb19dfdd561e04d2b528767bbfb30ce8a2e"
+    },
+    {
+      "path": "voices/male/beat/beat.mp3",
+      "bytes": 5869,
+      "sha256": "4d3962905a41fe394f3bcbc22425ab020942860292aec77e767bd6a8c0c3452a"
+    },
+    {
+      "path": "voices/male/beat/beat_bigger.mp3",
+      "bytes": 5399,
+      "sha256": "83e29ed44ee5d2fe6d45cbe91ffc0edd97789466d774b51633a01960738fe00c"
+    },
+    {
+      "path": "voices/male/beat/beat_cover.mp3",
+      "bytes": 5712,
+      "sha256": "b3e6330b38cc1c15be50098d14de7a7bcfc05e01b9bda66b1df4c27a413c8981"
+    },
+    {
+      "path": "voices/male/bid/bid_call.mp3",
+      "bytes": 6026,
+      "sha256": "f8fe84605a4f3ace931b185aa27d16131c081a5094d96f5e726796fa8b1e1129"
+    },
+    {
+      "path": "voices/male/bid/bid_grab.mp3",
+      "bytes": 7123,
+      "sha256": "52ccc6561be53d500cfce0a941e9e0c712ef0ea6e08d0646749779422e7e10a9"
+    },
+    {
+      "path": "voices/male/bid/bid_grab2.mp3",
+      "bytes": 7750,
+      "sha256": "dda2e1dbc2965a031546c2c97325524bf8dac67a148a08b3d279cb3c48ea396e"
+    },
+    {
+      "path": "voices/male/bid/bid_grab3.mp3",
+      "bytes": 7593,
+      "sha256": "653c9d3d95d878c8976689fa6f006c12ca7b1b5a83a219d19de5d18b784bfab1"
+    },
+    {
+      "path": "voices/male/bid/bid_nocall.mp3",
+      "bytes": 4145,
+      "sha256": "93f745041fac498bfb32552e59ace8078b1edf5cf88a666f30e1be2e70e5db11"
+    },
+    {
+      "path": "voices/male/bid/bid_nograb.mp3",
+      "bytes": 4459,
+      "sha256": "db133542f7850dd60dda25749cce26a2e9ad33fa9424cf5eeeba5dea86cdf779"
+    },
+    {
+      "path": "voices/male/bid/double.mp3",
+      "bytes": 4772,
+      "sha256": "e5575f903ad95a8a06d693a533adfef0416ac6e1c6b2138b32898400c120f4c2"
+    },
+    {
+      "path": "voices/male/bid/nodouble.mp3",
+      "bytes": 3675,
+      "sha256": "2372fa8012dbdcafaaf6c99b78a10a7c26c55e6fe4fc995e9b61828181da1238"
+    },
+    {
+      "path": "voices/male/msgs/be_friends.mp3",
+      "bytes": 24076,
+      "sha256": "9869759de5032b11e590f7051fa6e7bb511a6401d951f43bbb52572fb900872e"
+    },
+    {
+      "path": "voices/male/msgs/brb.mp3",
+      "bytes": 20941,
+      "sha256": "a2a387933542c6256e7bdbd21c97b51ff417addd4d12bd1e1850728d1e3e005d"
+    },
+    {
+      "path": "voices/male/msgs/disconnected.mp3",
+      "bytes": 24912,
+      "sha256": "62bc5e22afd92b5f75fff85dc013f10141009578e75a40058bdc15ba5698de4f"
+    },
+    {
+      "path": "voices/male/msgs/dont_leave.mp3",
+      "bytes": 29510,
+      "sha256": "26b90695e3406b3957d6b7a1e7377c7e4738d8bc8a3cdfdc59ed5707135faecf"
+    },
+    {
+      "path": "voices/male/msgs/good_game.mp3",
+      "bytes": 19061,
+      "sha256": "abaa16b36a7423aef4cbdfa7a0fe5ef320bcf130304e7261ceed61b2e57e0aef"
+    },
+    {
+      "path": "voices/male/msgs/goodbye.mp3",
+      "bytes": 17389,
+      "sha256": "6a5d033b96da6e0f1bb6fa7ac0603f0de1e594bf863d21a8837c3ad36739d6cb"
+    },
+    {
+      "path": "voices/male/msgs/hello.mp3",
+      "bytes": 24076,
+      "sha256": "8571a97d552a69b9678dbcb122eafc20772ab9a5c0df5b990cb8b6d7d8df5f76"
+    },
+    {
+      "path": "voices/male/msgs/hurry_up.mp3",
+      "bytes": 28465,
+      "sha256": "4e712d5ce63216d96142c7acfd04d292f635847f58a89ac3117fa23937f1f11c"
+    },
+    {
+      "path": "voices/male/msgs/leaving.mp3",
+      "bytes": 24076,
+      "sha256": "a70f239c9db49d1aa6738467b0268aaed120bd064acaff346167c3fca20cf7cd"
+    },
+    {
+      "path": "voices/male/msgs/mm_or_gg.mp3",
+      "bytes": 20941,
+      "sha256": "9193fdad1e6cc71472ca7f20f245cc8cddc35927ab27b8fa6387684946baaa4d"
+    },
+    {
+      "path": "voices/male/msgs/nice_play.mp3",
+      "bytes": 15508,
+      "sha256": "685458af31e995ab8ffe953136b424266406953910a1348849a590867dba2d93"
+    },
+    {
+      "path": "voices/male/msgs/stop_arguing.mp3",
+      "bytes": 30764,
+      "sha256": "013843d895885da91405002e22b64034f6b30be04831faf12d26fc2ddd6cf5e3"
+    },
+    {
+      "path": "voices/male/pair/pair_10.mp3",
+      "bytes": 4772,
+      "sha256": "9ce065172dd65ee1ee4fa06960ec1a807774cd8d0846aecc0270823a65f3b669"
+    },
+    {
+      "path": "voices/male/pair/pair_2.mp3",
+      "bytes": 3361,
+      "sha256": "b560a2fccc3b381cf84bcaf5aacfa35bf42e331b03ec421e607e977156a56be9"
+    },
+    {
+      "path": "voices/male/pair/pair_3.mp3",
+      "bytes": 3048,
+      "sha256": "c65f9a296d7e64e4702a2ba8ba5bc5027098d36f3e9d2122d00e8546139fc927"
+    },
+    {
+      "path": "voices/male/pair/pair_4.mp3",
+      "bytes": 4302,
+      "sha256": "83826571022dcae3d8290ba9d19db936b94380f78c6427d3f747de8d8e7696a8"
+    },
+    {
+      "path": "voices/male/pair/pair_5.mp3",
+      "bytes": 4615,
+      "sha256": "e9e03cf6d710876a9b982282d358868cbf4fe642fa9cb9389447aa0052744ad4"
+    },
+    {
+      "path": "voices/male/pair/pair_6.mp3",
+      "bytes": 3675,
+      "sha256": "5647d0bd10cbab036cc4e0c60f57415df8f0ecc34ebbb985e0043f4daaa0eaaf"
+    },
+    {
+      "path": "voices/male/pair/pair_7.mp3",
+      "bytes": 3361,
+      "sha256": "b59832050559fc0ec460181560038d2bb7eea7cd054b0e9936202889a05a5bde"
+    },
+    {
+      "path": "voices/male/pair/pair_8.mp3",
+      "bytes": 3988,
+      "sha256": "69857816b9420083a2314902ec6906adc4eddf778766b88090230fab48aa06bc"
+    },
+    {
+      "path": "voices/male/pair/pair_9.mp3",
+      "bytes": 3205,
+      "sha256": "11241819fc3cd96ba651e03138d5d60f531d91cdeb335430d8f6db4659bbf90c"
+    },
+    {
+      "path": "voices/male/pair/pair_A.mp3",
+      "bytes": 3832,
+      "sha256": "161f6ae1f2f16bc8734540cf7c97b8d4e1fdbbbf6120309c877fc19d73c0322c"
+    },
+    {
+      "path": "voices/male/pair/pair_J.mp3",
+      "bytes": 2891,
+      "sha256": "7cf880492608073ed6595bf79725cac7cea817f0e975d7bf4f8a486853b21101"
+    },
+    {
+      "path": "voices/male/pair/pair_K.mp3",
+      "bytes": 3361,
+      "sha256": "c68267018797bd6bcacb9b0c763a6466cdef6e48e9fd28ef49758deb1b4f239e"
+    },
+    {
+      "path": "voices/male/pair/pair_Q.mp3",
+      "bytes": 3205,
+      "sha256": "f1d10c58fd85368f2ba048a6febf8e2e7c26b484b115d0edfa26e0ca64bb5054"
+    },
+    {
+      "path": "voices/male/pass/pass.mp3",
+      "bytes": 5242,
+      "sha256": "846a64f2318941f2cad5e61b6db05d3c3e073cd49fcc98e9dc454177ad2da5e9"
+    },
+    {
+      "path": "voices/male/pass/pass_buyao.mp3",
+      "bytes": 3048,
+      "sha256": "1a4ba845113c31b91956ec5f401ec83d6574ccd8003985522eb589b2bc1a0313"
+    },
+    {
+      "path": "voices/male/pass/pass_guo.mp3",
+      "bytes": 2264,
+      "sha256": "68391d04ec2b7b64013694ad0f3762fc498c7e4ca5340ddc1ddfbc0888c0274d"
+    },
+    {
+      "path": "voices/male/pass/pass_peng.mp3",
+      "bytes": 3048,
+      "sha256": "6b8e7cf963a1a0b19a961808ce2a65a13ded57a25c106a4ee8a2c4671cf5cccd"
+    },
+    {
+      "path": "voices/male/single/single_10.mp3",
+      "bytes": 2578,
+      "sha256": "7a9ccb1b82355b838d3a377df148c1e2e1a22a77fe116bbcc1babd0e73f27b13"
+    },
+    {
+      "path": "voices/male/single/single_2.mp3",
+      "bytes": 3205,
+      "sha256": "18f0c5661a75d6a8802890691f3916aa538b0434da842a52b8924dd581102cae"
+    },
+    {
+      "path": "voices/male/single/single_3.mp3",
+      "bytes": 2735,
+      "sha256": "eec921445206e705fb7509218ba3b222f135eb06aad0b35be745fa7adf2ec2b6"
+    },
+    {
+      "path": "voices/male/single/single_4.mp3",
+      "bytes": 2421,
+      "sha256": "7f83994066084383f8680d98bc99d34e461a44a44bf410fa4a40518fc7a86f1d"
+    },
+    {
+      "path": "voices/male/single/single_5.mp3",
+      "bytes": 3518,
+      "sha256": "7b483a9b3d2e47906028db89bd859e2c15f3b6f086e597fcb147a3e6bb1c1cc5"
+    },
+    {
+      "path": "voices/male/single/single_6.mp3",
+      "bytes": 3048,
+      "sha256": "edf1332c588cdf548df1790f5b903feaea11cd5f85671aca3894bafb2ed2fc37"
+    },
+    {
+      "path": "voices/male/single/single_7.mp3",
+      "bytes": 3675,
+      "sha256": "1485bcb2a5746b8a817ec67856858376414d07fc40f21c976c74b11119c746af"
+    },
+    {
+      "path": "voices/male/single/single_8.mp3",
+      "bytes": 2264,
+      "sha256": "c218b1483619102c981dc5a34c0149b279c40f12bf7ad5d4bbd1c30e0fe0d6fd"
+    },
+    {
+      "path": "voices/male/single/single_9.mp3",
+      "bytes": 3675,
+      "sha256": "1320ac763af332e9621b0946d95865986f3b91e86d6c0028d2239ee5cc3457e3"
+    },
+    {
+      "path": "voices/male/single/single_A.mp3",
+      "bytes": 2735,
+      "sha256": "6c4507aae6efb73819adc03a01d4012adae2d7a59ba9a98ba09cfa1f68e87e32"
+    },
+    {
+      "path": "voices/male/single/single_J.mp3",
+      "bytes": 2735,
+      "sha256": "a4a8ee2f4975ba1b9e7acbf8fd5573a468a522a72dcbcd2146f06d25bf399dd3"
+    },
+    {
+      "path": "voices/male/single/single_K.mp3",
+      "bytes": 2891,
+      "sha256": "f79367d6ea3f35c6bab7e63bcfe6416a9e117b405a6f569f42029eb207fa1bd4"
+    },
+    {
+      "path": "voices/male/single/single_Q.mp3",
+      "bytes": 3832,
+      "sha256": "29297ebedfdc3853879f408a657ee4e8a1cb53e0b1bd390ec7e4130d76b7c4b8"
+    },
+    {
+      "path": "voices/male/single/single_joker_big.mp3",
+      "bytes": 4459,
+      "sha256": "b3387e1058acd36009db31abdb865395ae1866e839a03e4ce792da7dcb9cef77"
+    },
+    {
+      "path": "voices/male/single/single_joker_small.mp3",
+      "bytes": 4929,
+      "sha256": "1d51b71187a389d6dcf247621ae217acb26f679ecbee8a5f9f1a39aada772333"
+    },
+    {
+      "path": "voices/male/trio/trio_10.mp3",
+      "bytes": 4929,
+      "sha256": "d43cb9db7d7e60c3e44116d5fde50b62c3ccae60ce2569d48908f98d8d95d44a"
+    },
+    {
+      "path": "voices/male/trio/trio_2.mp3",
+      "bytes": 5399,
+      "sha256": "2cfa373d43f679f1558d284726eb2b829d7899bcfdb3fe79e6b910f4e5fa73ab"
+    },
+    {
+      "path": "voices/male/trio/trio_3.mp3",
+      "bytes": 5086,
+      "sha256": "3e35c89b35a3036967d1d4e645d16cce7ee4a9c905777945ac49fbd7d47389c2"
+    },
+    {
+      "path": "voices/male/trio/trio_4.mp3",
+      "bytes": 4772,
+      "sha256": "483e87b146c24d88775666590364156ebc8f36b8919339bf56722050b44405f7"
+    },
+    {
+      "path": "voices/male/trio/trio_5.mp3",
+      "bytes": 6183,
+      "sha256": "a82b4f0e682c2ebd487bf184d5ce04f25e110cc431935f3ddee182d27fdf6623"
+    },
+    {
+      "path": "voices/male/trio/trio_6.mp3",
+      "bytes": 5399,
+      "sha256": "bd2faa753c144b3e840f1de1f21248ee47f90acf9c17e83a737406cb18445734"
+    },
+    {
+      "path": "voices/male/trio/trio_7.mp3",
+      "bytes": 5869,
+      "sha256": "b412b9bf3a4a2452deba4e78d29546b2fd234bb061d55e365ff4701d95df341d"
+    },
+    {
+      "path": "voices/male/trio/trio_8.mp3",
+      "bytes": 4615,
+      "sha256": "1c250bb1d74c6dd75d918bf6daf534432f013f5678858de5ba924f61ef4d9c55"
+    },
+    {
+      "path": "voices/male/trio/trio_9.mp3",
+      "bytes": 6026,
+      "sha256": "dd7353ce712331e7d464de73ad37e0e8afd097f5df30748b2dcc3c221fb485ed"
+    },
+    {
+      "path": "voices/male/trio/trio_A.mp3",
+      "bytes": 5086,
+      "sha256": "c04c1199d6da3029a5669ddee2bfa69f5e700c8343177dc557a4d0c34e0a9f78"
+    },
+    {
+      "path": "voices/male/trio/trio_J.mp3",
+      "bytes": 4929,
+      "sha256": "ff4706de09edb595265d6225279e98074c61b4daf60843d658990d6cba70fd19"
+    },
+    {
+      "path": "voices/male/trio/trio_K.mp3",
+      "bytes": 5086,
+      "sha256": "1e444c808925e4c95e9b13a347459118f83a46eeacdd02434acf1000540c3f0c"
+    },
+    {
+      "path": "voices/male/trio/trio_Q.mp3",
+      "bytes": 6026,
+      "sha256": "a4f2962b2596c40f662f98f034a2a4f07f4cf7da05c06a3f82deddffda213fb3"
+    },
+    {
+      "path": "voices/male/type/type_bomb.mp3",
+      "bytes": 3675,
+      "sha256": "d83dfce8e44af52722a1174b5c7e8f1bdbc1e246a4f82059b775b9ba586ca163"
+    },
+    {
+      "path": "voices/male/type/type_four_two.mp3",
+      "bytes": 4459,
+      "sha256": "8649671986fc658912fd6cfd1de7cf5c25985e8883812ded31caa0cce1dedaaa"
+    },
+    {
+      "path": "voices/male/type/type_four_twopair.mp3",
+      "bytes": 6339,
+      "sha256": "ecb913f86a7c505c24cc4f38cb6f65d469bc21ae3e408614e45584b0dd871244"
+    },
+    {
+      "path": "voices/male/type/type_pairstraight.mp3",
+      "bytes": 3832,
+      "sha256": "7e03dc95ea5410d829d1a304250fe2e290d7d639c68c7eb35f954c1eea2695e9"
+    },
+    {
+      "path": "voices/male/type/type_plane.mp3",
+      "bytes": 5242,
+      "sha256": "332e1b3b6b71dfffaa37d0314100b5129a8f3c4a621045dc4cf789b4bb8a0faf"
+    },
+    {
+      "path": "voices/male/type/type_rocket.mp3",
+      "bytes": 5086,
+      "sha256": "3ced149ee72698f086764ec4de82e212c3f50507d1fd8efc1328c1e05536b582"
+    },
+    {
+      "path": "voices/male/type/type_straight.mp3",
+      "bytes": 4615,
+      "sha256": "edc54a7583e1ee416638138cf6d3cfc38406cfc6a6d82e6c8b3c13288e2971bd"
+    },
+    {
+      "path": "voices/male/type/type_trio_pair.mp3",
+      "bytes": 7123,
+      "sha256": "fab46edbfa02e452e9c3038dc18f0b6e2ec7a33607ac7e4e8bfe7951d429e1c4"
+    },
+    {
+      "path": "voices/male/type/type_trio_single.mp3",
+      "bytes": 5556,
+      "sha256": "d4be54eb184b0ddc2135a319b5667ec20ffbabb1a86d4c3f10672ace7e5d34b9"
+    }
+  ]
+}
