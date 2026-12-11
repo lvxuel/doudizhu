@@ -55,6 +55,24 @@ extension Game {
         }
     }
 
+    /// Counts of each rank (indices 3...17) remaining outside `seat`'s hand (deck minus `hands[seat]` minus `playedCards`).
+    /// Does not subtract revealed opponent hands so the player's card tracker accurately shows cards still held outside.
+    public func remainingCardCounts(for seat: Int = 0) -> [Int] {
+        guard (0..<3).contains(seat) else { return Array(repeating: 0, count: 18) }
+        var counts = Array(repeating: 0, count: 18)
+        for r in 3...15 { counts[r] = 4 }
+        counts[16] = 1
+        counts[17] = 1
+        var seenIDs = Set<Int>()
+        for card in hands[seat] {
+            if seenIDs.insert(card.id).inserted { counts[card.rank] = max(0, counts[card.rank] - 1) }
+        }
+        for card in playedCards ?? [] {
+            if seenIDs.insert(card.id).inserted { counts[card.rank] = max(0, counts[card.rank] - 1) }
+        }
+        return counts
+    }
+
     /// Suggested move for `turn`. Uses only `hands[turn]` and public table state.
     /// Defaults to `.expert` so player hints always reflect the strongest play.
     public func suggestedMove(level: ComputerLevel = .expert) -> Move? {

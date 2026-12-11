@@ -322,6 +322,110 @@ final class ComputerStrategyTests: XCTestCase {
         XCTAssertEqual(ranks, Set([3, 4, 5]))
     }
 
+    func testRoundActionsPreservePassUntilNewTrickStarts() throws {
+        var game = Game(seed: 31)
+        game.phase = .playing
+        game.landlord = 0
+        game.turn = 0
+        game.hands = [
+            cards([3, 4, 5]),
+            cards([6, 7]),
+            cards([8, 9])
+        ]
+        try game.play(cards([3]))
+        XCTAssertEqual(game.roundActions, ["3", "", ""])
+        try game.pass()
+        XCTAssertEqual(game.roundActions, ["3", "不出", ""])
+        try game.pass()
+        // Trick reset to seat 0 free lead; both opponent passes stay visible until seat 0 leads again.
+        XCTAssertNil(game.lastMove)
+        XCTAssertEqual(game.turn, 0)
+        XCTAssertEqual(game.roundActions, ["3", "不出", "不出"])
+        try game.play(cards([4]))
+        XCTAssertEqual(game.roundActions, ["4", "", ""])
+    }
+
+    func testRemainingCardCountsExcludesOwnHandAndPlayedCardsOnly() throws {
+        var game = Game(seed: 32)
+        game.phase = .playing
+        game.landlord = 0
+        game.turn = 0
+        game.hands = [
+            cards([15, 15, 17]),
+            cards([3, 4, 5]),
+            cards([6, 7, 8])
+        ]
+        let playedTwo = Card.deck.last { $0.rank == 15 }!
+        let playedSmallJoker = Card.deck.first { $0.rank == 16 }!
+        game.playedCards = [playedSmallJoker, playedTwo]
+        let counts = game.remainingCardCounts(for: 0)
+        XCTAssertEqual(counts[17], 0)
+        XCTAssertEqual(counts[16], 0)
+        XCTAssertEqual(counts[15], 1)
+        XCTAssertEqual(counts[14], 4)
+
+        // Mutating hidden opponent hands must not alter remainingCardCounts(for: 0).
+        game.hands[1] = cards([14, 14, 14])
+        game.hands[2] = cards([14, 13, 13])
+        XCTAssertEqual(game.remainingCardCounts(for: 0), counts)
+
+        // Revealed opponent hands are still outside seat 0's hand, so remainingCardCounts keeps counting them.
+        game.revealed[1] = true
+        XCTAssertEqual(game.remainingCardCounts(for: 0), counts)
+        XCTAssertEqual(game.remainingCardCounts(for: 99), Array(repeating: 0, count: 18))
+    }
+
+    func testLegacyMidGameSaveRemainsRestorableAfterSubsequentPlays() throws {
+        var game = Game(seed: 33)
+        game.turn = 0
+        game.bid(true)
+        while game.phase == .robbing { game.rob(false) }
+        while game.phase == .doubling { game.double(false) }
+        try game.play([game.hands[0].last!])
+        // Simulate a legacy save decoded without `playedCards`.
+        var raw = try JSONSerialization.jsonObject(with: JSONEncoder().encode(game)) as! [String: Any]
+        raw.removeValue(forKey: "playedCards")
+        raw.removeValue(forKey: "roundActions")
+        var legacy = try JSONDecoder().decode(Game.self, from: JSONSerialization.data(withJSONObject: raw))
+        XCTAssertNil(legacy.playedCards)
+        XCTAssertTrue(legacy.isRestorable)
+
+        try legacy.play([legacy.hands[legacy.turn].last!])
+        XCTAssertNil(legacy.playedCards)
+        XCTAssertTrue(legacy.isRestorable)
+    }
+
+    func testRoundActionsValidationAndFollowerTrickReset() throws {
+        var game = Game(seed: 34)
+        game.phase = .playing
+        game.landlord = 0
+        game.turn = 0
+        game.hands = [
+            cards([3, 10]),
+            cards([4, 5]),
+            cards([6, 7])
+        ]
+        try game.play(cards([3]))
+        try game.pass() // seat 1 passes
+        try game.play(cards([6])) // seat 2 wins with 6
+        try game.pass() // seat 0 passes
+        try game.pass() // seat 1 passes -> seat 2 leads freely
+        XCTAssertNil(game.lastMove)
+        XCTAssertEqual(game.turn, 2)
+        XCTAssertEqual(game.roundActions, ["不出", "不出", "6"])
+
+        var fullGame = Game(seed: 35)
+        fullGame.turn = 0
+        fullGame.bid(true)
+        while fullGame.phase == .robbing { fullGame.rob(false) }
+        fullGame.roundActions = ["不出", "", ""]
+        XCTAssertFalse(fullGame.isRestorable)
+        while fullGame.phase == .doubling { fullGame.double(false) }
+        try fullGame.play([fullGame.hands[0].last!])
+        fullGame.roundActions![0] = "不出"
+        XCTAssertFalse(fullGame.isRestorable)
+    }
+
     func testEveryLevelPlaysCompleteValidRounds() throws {
         for level in ComputerLevel.allCases {
             var game = Game(seed: 17)

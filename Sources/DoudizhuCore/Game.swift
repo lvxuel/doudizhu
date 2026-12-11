@@ -23,6 +23,7 @@ public struct Game: Codable, Sendable {
     public var receivedRefill: Bool?
     public var computerLevel: ComputerLevel?
     public var playedCards: [Card]? = []
+    public var roundActions: [String]? = ["", "", ""]
     public var balance: Int { humanBalance ?? 10_000 }
     public var doubled = [false,false,false]
     public var revealed = [false,false,false]
@@ -56,6 +57,7 @@ public struct Game: Codable, Sendable {
         hands = (0..<3).map { seat in Self.sorted(Array(deck[(seat*17)..<(seat*17+17)])) }
         bottom = Array(deck.suffix(3)); turn = Int.random(in: 0..<3, using: &rng)
         playedCards = []
+        roundActions = ["", "", ""]
     }
     private static func sorted(_ cards: [Card]) -> [Card] { cards.sorted { $0.rank == $1.rank ? $0.id < $1.id : $0.rank > $1.rank } }
     private var seatName: String { turn == 0 ? "您" : (turn == 1 ? "小周" : "小兰") }
@@ -90,12 +92,13 @@ public struct Game: Codable, Sendable {
     private mutating func finishRob() {
         guard let landlord else { return }
         hands[landlord]=Self.sorted(hands[landlord]+bottom)
+        roundActions = ["", "", ""]
         phase = .doubling; turn=landlord; doubleCount=0; record((landlord == 0 ? "您" : (landlord == 1 ? "小周" : "小兰"))+"成为地主，可以选择加倍")
     }
     public mutating func double(_ yes: Bool) {
         guard phase == .doubling else { return }
         doubled[turn]=yes; record(seatName + (yes ? "：加倍" : "：不加倍")); doubleCount += 1
-        if doubleCount == 3 { phase = .playing; turn=landlord!; record("地主先出牌") } else { turn=(turn+1)%3 }
+        if doubleCount == 3 { roundActions = ["", "", ""]; phase = .playing; turn=landlord!; record("地主先出牌") } else { turn=(turn+1)%3 }
     }
     public mutating func reveal() {
         guard !revealed[turn], phase == .bidding || phase == .doubling else { return }
@@ -110,8 +113,14 @@ public struct Game: Codable, Sendable {
         guard !cards.isEmpty,Set(cards.map(\.id)).count == cards.count,cards.allSatisfy({hands[turn].contains($0)}) else { throw GameError.ownership }
         guard let move=Rules.classify(cards) else { throw GameError.invalid }
         guard Rules.beats(move,lastMove) else { throw GameError.tooSmall }
+        let wasLeading = lastMove == nil
         hands[turn].removeAll { cards.contains($0) }; lastMove=move;lastPlayer=turn;passes=0
-        playedCards = (playedCards ?? []) + cards
+        if playedCards != nil {
+            playedCards!.append(contentsOf: cards)
+        }
+        var actions = wasLeading ? ["", "", ""] : (roundActions?.count == 3 ? roundActions! : ["", "", ""])
+        actions[turn] = move.name
+        roundActions = actions
         if move.kind == "bomb" || move.kind == "rocket" { multiplier *= 2 }
         record(seatName+"："+move.name)
         if hands[turn].isEmpty { winner=turn;phase = .finished;settle();return }
@@ -120,6 +129,9 @@ public struct Game: Codable, Sendable {
     public mutating func pass() throws {
         guard phase == .playing else { throw GameError.wrongPhase }
         guard lastMove != nil else { throw GameError.cannotPass }
+        var actions = roundActions?.count == 3 ? roundActions! : ["", "", ""]
+        actions[turn] = "不出"
+        roundActions = actions
         record(seatName+"：不出");passes += 1;turn=(turn+1)%3
         if passes == 2 { lastMove=nil;lastPlayer=nil;passes=0 }
     }
@@ -171,6 +183,7 @@ public struct Game: Codable, Sendable {
               Set(bottom.map(\.id)).count == 3, (0...1).contains(passes), multiplier > 0,
               (0...3).contains(callCount), (0...3).contains(doubleCount), [1,2,3,4,5].contains(revealFactor),
               robQueue.allSatisfy({ (0..<3).contains($0) }), Set(robQueue).count == robQueue.count,
+              (roundActions?.count ?? 3) == 3,
               [landlord,winner,lastPlayer,caller,firstRevealer].allSatisfy({ $0.map { (0..<3).contains($0) } ?? true }),
               hands.allSatisfy({ $0.count <= 20 }) else { return false }
         let cards = hands.flatMap { $0 }
@@ -188,13 +201,25 @@ public struct Game: Codable, Sendable {
         if [.bidding, .robbing].contains(phase) {
             guard played.isEmpty, lastMove == nil, lastPlayer == nil,
                   hands.allSatisfy({ $0.count == 17 }),
+                  roundActions.map({ $0.allSatisfy(\.isEmpty) }) ?? true,
                   cardIDs.isDisjoint(with: bottomIDs), cards.count + bottom.count == 54 else { return false }
+        }
+        if phase == .doubling {
+            guard roundActions.map({ $0.allSatisfy(\.isEmpty) }) ?? true else { return false }
         }
         if [.doubling, .playing, .finished].contains(phase) {
             guard landlord != nil else { return false }
             if playedCards != nil {
                 guard cards.count + played.count == 54,
                       lastMove.map({ Set($0.cards.map(\.id)).isSubset(of: playedIDs) }) ?? true else { return false }
+            }
+        }
+        if phase == .playing {
+            if lastMove == nil && playedCards != nil && played.isEmpty {
+                guard roundActions.map({ $0.allSatisfy(\.isEmpty) }) ?? true else { return false }
+            }
+            if let lastPlayer {
+                guard roundActions?[lastPlayer] != "不出" else { return false }
             }
         }
         if phase == .finished {
