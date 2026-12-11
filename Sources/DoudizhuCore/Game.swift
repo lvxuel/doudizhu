@@ -21,6 +21,8 @@ public struct Game: Codable, Sendable {
     public var humanBalance: Int?
     public var lastRoundDelta: Int?
     public var receivedRefill: Bool?
+    public var computerLevel: ComputerLevel?
+    public var playedCards: [Card]? = []
     public var balance: Int { humanBalance ?? 10_000 }
     public var doubled = [false,false,false]
     public var revealed = [false,false,false]
@@ -33,11 +35,27 @@ public struct Game: Codable, Sendable {
     private var doubleCount = 0
     private var revealFactor = 1
     public init() { shuffleDeal() }
-    public mutating func deal() { let savedScores = scores, savedBalance = balance; self = Game(); scores = savedScores; humanBalance = savedBalance }
+    public init(seed: UInt64) {
+        var rng = SeededGenerator(state: seed)
+        shuffleDeal(using: &rng)
+    }
+    public mutating func deal() {
+        let savedScores = scores, savedBalance = balance, savedLevel = computerLevel
+        self = Game(); scores = savedScores; humanBalance = savedBalance; computerLevel = savedLevel
+    }
+    public mutating func deal(seed: UInt64) {
+        let savedScores = scores, savedBalance = balance, savedLevel = computerLevel
+        self = Game(seed: seed); scores = savedScores; humanBalance = savedBalance; computerLevel = savedLevel
+    }
     private mutating func shuffleDeal() {
-        let deck = Card.deck.shuffled()
+        var rng = SystemRandomNumberGenerator()
+        shuffleDeal(using: &rng)
+    }
+    private mutating func shuffleDeal<R: RandomNumberGenerator>(using rng: inout R) {
+        let deck = Card.deck.shuffled(using: &rng)
         hands = (0..<3).map { seat in Self.sorted(Array(deck[(seat*17)..<(seat*17+17)])) }
-        bottom=Array(deck.suffix(3)); turn=Int.random(in:0..<3)
+        bottom = Array(deck.suffix(3)); turn = Int.random(in: 0..<3, using: &rng)
+        playedCards = []
     }
     private static func sorted(_ cards: [Card]) -> [Card] { cards.sorted { $0.rank == $1.rank ? $0.id < $1.id : $0.rank > $1.rank } }
     private var seatName: String { turn == 0 ? "您" : (turn == 1 ? "小周" : "小兰") }
@@ -53,8 +71,8 @@ public struct Game: Codable, Sendable {
             declined[turn]=true; callCount += 1
             if callCount == 3 {
                 if let forced=firstRevealer { landlord=forced; finishRob(); return }
-                let oldScores=scores, savedBalance=balance
-                self=Game(); scores=oldScores; humanBalance=savedBalance; record("大家都不叫，重新发牌")
+                let oldScores=scores, savedBalance=balance, savedLevel=computerLevel
+                self=Game(); scores=oldScores; humanBalance=savedBalance; computerLevel=savedLevel; record("大家都不叫，重新发牌")
             } else { turn=(turn+1)%3 }
         }
     }
@@ -93,6 +111,7 @@ public struct Game: Codable, Sendable {
         guard let move=Rules.classify(cards) else { throw GameError.invalid }
         guard Rules.beats(move,lastMove) else { throw GameError.tooSmall }
         hands[turn].removeAll { cards.contains($0) }; lastMove=move;lastPlayer=turn;passes=0
+        playedCards = (playedCards ?? []) + cards
         if move.kind == "bomb" || move.kind == "rocket" { multiplier *= 2 }
         record(seatName+"："+move.name)
         if hands[turn].isEmpty { winner=turn;phase = .finished;settle();return }
@@ -156,33 +175,36 @@ public struct Game: Codable, Sendable {
               hands.allSatisfy({ $0.count <= 20 }) else { return false }
         let cards = hands.flatMap { $0 }
         let canonical = Dictionary(uniqueKeysWithValues: Card.deck.map { ($0.id,$0) })
-        guard Set(cards.map(\.id)).count == cards.count,
-              (cards + bottom + (lastMove?.cards ?? [])).allSatisfy({ canonical[$0.id] == $0 }),
+        let played = playedCards ?? []
+        let cardIDs = Set(cards.map(\.id))
+        let playedIDs = Set(played.map(\.id))
+        let bottomIDs = Set(bottom.map(\.id))
+        guard cardIDs.count == cards.count,
+              playedIDs.count == played.count,
+              cardIDs.isDisjoint(with: playedIDs),
+              (cards + bottom + played + (lastMove?.cards ?? [])).allSatisfy({ canonical[$0.id] == $0 }),
               (lastMove == nil) == (lastPlayer == nil),
               lastMove.map({ Rules.classify($0.cards) == $0 }) ?? true else { return false }
-        if [.doubling,.playing,.finished].contains(phase) && landlord == nil { return false }
+        if [.bidding, .robbing].contains(phase) {
+            guard played.isEmpty, cardIDs.isDisjoint(with: bottomIDs), cards.count + bottom.count == 54 else { return false }
+        }
+        if [.doubling, .playing, .finished].contains(phase) {
+            guard landlord != nil else { return false }
+            if playedCards != nil && cards.count + played.count != 54 { return false }
+        }
         if phase == .finished { return winner.map { hands[$0].isEmpty } ?? false }
+        guard hands.allSatisfy({ !$0.isEmpty }) else { return false }
         return winner == nil
     }
-    public func wantsBid() -> Bool {
-        let groups=Dictionary(grouping:hands[turn],by:\.rank)
-        return hands[turn].reduce(0) { $0 + max(0,$1.rank-12) } + groups.values.filter({$0.count == 4}).count*7 >= 16
-    }
-    public func wantsDouble() -> Bool { hands[turn].filter({$0.rank >= 15}).count >= 3 }
-    public func suggestedMove() -> Move? {
-        let options=Rules.legalMoves(hand:hands[turn],previous:lastMove)
-        if let win=options.first(where:{$0.cards.count == hands[turn].count}) { return win }
-        if let lastPlayer, let landlord, turn != landlord, lastPlayer != landlord, !((turn + 1) % 3 == landlord && hands[landlord].count <= 2) { return nil }
-        let groups=Dictionary(grouping:hands[turn],by:\.rank)
-        func value(_ move: Move) -> Double {
-            let ids=Set(move.cards.map(\.id));let rest=hands[turn].filter{!ids.contains($0.id)}
-            let remaining=Dictionary(grouping:rest,by:\.rank)
-            let singletons=remaining.values.filter{$0.count == 1}.count
-            let brokenBomb=groups.filter{$0.value.count == 4 && (remaining[$0.key]?.count ?? 0) > 0 && (remaining[$0.key]?.count ?? 0) < 4}.count
-            let bombPenalty=(move.kind == "bomb" || move.kind == "rocket") ? 22.0 : 0
-            let emergency = landlord.map { turn == $0 ? (0..<3).filter{$0 != turn}.contains{hands[$0].count <= 2} : hands[$0].count <= 2 } ?? false
-            return Double(move.cards.count)*5 - Double(singletons)*1.6 - Double(move.strength)*0.4 - Double(brokenBomb)*18 - (emergency ? bombPenalty*0.15 : bombPenalty)
-        }
-        return options.max { value($0) < value($1) }
+}
+
+private struct SeededGenerator: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 }

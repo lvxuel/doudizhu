@@ -36,6 +36,35 @@ final class CoreTests: XCTestCase {
         try game.play([game.hands[1][0]])
         XCTAssertNotNil(game.suggestedMove())
     }
+    func testFarmerDoesNotOvertakeTeammateWhenLandlordCannotFinish() {
+        var game = Game()
+        game.phase = .playing; game.landlord = 2; game.turn = 1; game.lastPlayer = 0
+        game.hands = [cards([6, 7]), cards([8, 8, 9]), cards([10])]
+        game.lastMove = Rules.classify(cards([5, 5]))
+        XCTAssertNil(game.suggestedMove())
+    }
+    func testFarmerStopsLandlordAboutToFinish() {
+        var game = Game()
+        game.phase = .playing; game.landlord = 1; game.turn = 0; game.lastPlayer = 2
+        game.hands = [cards([7, 14, 15]), cards([9]), cards([3, 4])]
+        game.lastMove = Rules.classify(cards([5]))
+        XCTAssertEqual(game.suggestedMove()?.strength, 15)
+    }
+    func testLeadProtectsAgainstNextOpponentWithOneCard() {
+        var game = Game()
+        game.phase = .playing; game.landlord = 1; game.turn = 0
+        game.hands = [cards([3, 4, 8, 8]), cards([9]), cards([5, 6])]
+        XCTAssertEqual(game.suggestedMove()?.kind, "pair")
+        game.hands[0] = cards([3, 8, 14])
+        XCTAssertEqual(game.suggestedMove()?.strength, 14)
+    }
+    func testFarmerLeadsLowSingleToTeammateWithOneCard() {
+        var game = Game()
+        game.phase = .playing; game.landlord = 2; game.turn = 0
+        game.hands = [cards([4, 7, 9, 9]), cards([8]), cards([5, 6])]
+        XCTAssertEqual(game.suggestedMove()?.kind, "single")
+        XCTAssertEqual(game.suggestedMove()?.strength, 4)
+    }
     func testRoundDeltaWithPersonalDoubles() throws {
         var game=Game(); game.turn=0; game.bid(true)
         while game.phase == .robbing { game.rob(false) }

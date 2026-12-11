@@ -149,32 +149,55 @@ final class TableSession: ObservableObject {
     private var initialDealPending = false
     @Published var selected: Set<Int> = []
     @Published var error = ""
+    @Published var tip = ""
     @Published var settings = false
     @Published var showRules = false
     @Published var showPointsInfo = false
     @Published var confirmRestart = false
-    @Published var doubleRow: Bool { didSet { UserDefaults.standard.set(doubleRow, forKey: "doubleRow") } }
-    @Published var voice: Double { didSet { audio.voiceVolume = Float(voice); UserDefaults.standard.set(voice, forKey: "voiceVolume") } }
-    @Published var effects: Double { didSet { audio.effectVolume = Float(effects); UserDefaults.standard.set(effects, forKey: "effectVolume") } }
-    @Published var music: Double { didSet { audio.musicVolume = Float(music); UserDefaults.standard.set(music, forKey: "recordedMusicVolumeV2") } }
-    @Published var slow: Bool { didSet { UserDefaults.standard.set(slow, forKey: "slow") } }
+    @Published var doubleRow: Bool { didSet { defaults.set(doubleRow, forKey: "doubleRow") } }
+    @Published var voice: Double { didSet { audio.voiceVolume = Float(voice); defaults.set(voice, forKey: "voiceVolume") } }
+    @Published var effects: Double { didSet { audio.effectVolume = Float(effects); defaults.set(effects, forKey: "effectVolume") } }
+    @Published var music: Double { didSet { audio.musicVolume = Float(music); defaults.set(music, forKey: "recordedMusicVolumeV2") } }
+    @Published var slow: Bool { didSet { defaults.set(slow, forKey: "slow") } }
+    /// Applies immediately, including to the table in progress.
+    @Published var computerLevel: ComputerLevel { didSet {
+        defaults.set(computerLevel.rawValue, forKey: "computerLevel")
+        guard game.computerLevel != computerLevel else { return }
+        game.computerLevel = computerLevel; save()
+    } }
     private let audio = TableAudio()
     private var task: Task<Void, Never>?
     private var active = true
     private var hintIndex = 0
+    private let defaults: UserDefaults
     private let saveKey = "doudizhu.game.v1"
-    init() {
-        if let data = UserDefaults.standard.data(forKey: "doudizhu.game.v1") {
-            if let saved = try? JSONDecoder().decode(Game.self, from: data), Self.valid(saved) { game = saved }
-            else { game = Game(); initialDealPending = true; error = "上局存档无法恢复，已开始新局" }
-        } else { game = Game(); initialDealPending = true }
-        let defaults = UserDefaults.standard
+    private let backupKey = "doudizhu.game.v1.backup"
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let level = defaults.string(forKey: "computerLevel").flatMap(ComputerLevel.init(rawValue:)) ?? .defaultLevel
+        computerLevel = level
+        if let saved = Self.decodeSave(defaults.data(forKey: saveKey)) {
+            game = saved
+        } else if let backup = defaults.data(forKey: backupKey), let saved = Self.decodeSave(backup) {
+            game = saved
+            defaults.set(backup, forKey: saveKey)
+            error = "上局主存档损坏，已从备用存档恢复"
+        } else if defaults.data(forKey: saveKey) != nil {
+            game = Game(); initialDealPending = true; error = "上局存档无法恢复，已开始新局"
+        } else {
+            game = Game(); initialDealPending = true
+        }
         doubleRow = defaults.object(forKey: "doubleRow") as? Bool ?? false
         voice = defaults.object(forKey: "voiceVolume") as? Double ?? 0.85
         effects = defaults.object(forKey: "effectVolume") as? Double ?? 0.6
         music = defaults.object(forKey: "recordedMusicVolumeV2") as? Double ?? 0.2
         slow = defaults.bool(forKey: "slow")
+        game.computerLevel = level
         audio.voiceVolume = Float(voice); audio.effectVolume = Float(effects); audio.musicVolume = Float(music)
+    }
+    private static func decodeSave(_ data: Data?) -> Game? {
+        guard let data, let game = try? JSONDecoder().decode(Game.self, from: data), valid(game) else { return nil }
+        return game
     }
     private static func valid(_ game: Game) -> Bool { game.isRestorable }
     var humanTurn: Bool { !dealing && game.turn == 0 && game.phase != .finished }
@@ -189,15 +212,20 @@ final class TableSession: ObservableObject {
         guard humanTurn, game.phase == .playing, let move = Rules.classify(selectedCards) else { return false }
         return Rules.beats(move, game.lastMove)
     }
-    func toggle(_ card: Card) { guard humanTurn && game.phase == .playing else { return }; if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }; error = "" }
-    func clear() { selected = []; hintIndex = 0; error = "" }
+    func toggle(_ card: Card) { guard humanTurn && game.phase == .playing else { return }; if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }; error = ""; tip = "" }
+    func clear() { selected = []; hintIndex = 0; error = ""; tip = "" }
     func hint() {
         let moves = Rules.legalMoves(hand: game.hands[0], previous: game.lastMove)
-        guard !moves.isEmpty else { error = "没有更大的牌，可以点“不出”"; return }
-        let preferred = game.suggestedMove()
+        guard !moves.isEmpty else { error = "没有更大的牌，可以点“不出”"; tip = ""; return }
+        let preferred = game.suggestedMove(level: .expert)
+        if preferred == nil && game.lastMove != nil && hintIndex == 0 {
+            selected = []; tip = "建议本轮“不出”（再点提示可看可出牌型）"; hintIndex += 1; error = ""
+            return
+        }
         let ordered = (preferred.map { [$0] } ?? []) + moves.filter { $0.cards.map(\.id).sorted() != preferred?.cards.map(\.id).sorted() }
         guard !ordered.isEmpty else { return }
-        selected = Set(ordered[hintIndex % ordered.count].cards.map(\.id)); hintIndex += 1; error = ""
+        let moveIndex = preferred == nil && game.lastMove != nil ? (hintIndex - 1) : hintIndex
+        selected = Set(ordered[max(0, moveIndex) % ordered.count].cards.map(\.id)); hintIndex += 1; error = ""; tip = ""
     }
     func audition() { for rank in ["J", "Q", "K", "A"] { audio.announce(rank, seat: 0) } }
     func bid(_ value: Bool) { let seat = game.turn; commit { $0.bid(value) }; audio.announce(value ? "叫地主" : "不叫", seat: seat) }
@@ -240,7 +268,15 @@ final class TableSession: ObservableObject {
     private func commit(_ action: (inout Game) throws -> Void) {
         do { try action(&game); clear(); save(); if game.message == "大家都不叫，重新发牌" { startDeal() } else { schedule() } } catch { self.error = error.localizedDescription }
     }
-    private func save() { if let data = try? JSONEncoder().encode(game) { UserDefaults.standard.set(data, forKey: saveKey) } }
+    func save() {
+        guard game.isRestorable, let data = try? JSONEncoder().encode(game) else { return }
+        if let previous = defaults.data(forKey: saveKey), Self.decodeSave(previous) != nil {
+            defaults.set(previous, forKey: backupKey)
+        } else if Self.decodeSave(defaults.data(forKey: backupKey)) == nil {
+            defaults.set(data, forKey: backupKey)
+        }
+        defaults.set(data, forKey: saveKey)
+    }
     private func celebrate() {
         guard game.phase == .finished, let winner = game.winner else { return }
         let won = winner == game.landlord ? game.landlord == 0 : game.landlord != 0
@@ -263,13 +299,14 @@ final class TableSession: ObservableObject {
             let seat = self.game.turn
             var phrase = ""
             var played = false
+            let level = self.game.activeComputerLevel
             do {
                 switch self.game.phase {
-                case .bidding: let yes = self.game.wantsBid(); self.game.bid(yes); phrase = yes ? "叫地主" : "不叫"
-                case .robbing: let yes = self.game.wantsBid(); self.game.rob(yes); phrase = yes ? "抢地主" : "不抢"
-                case .doubling: let yes = self.game.wantsDouble(); self.game.double(yes); phrase = yes ? "加倍" : "不加倍"
+                case .bidding: let yes = self.game.wantsBid(level: level); self.game.bid(yes); phrase = yes ? "叫地主" : "不叫"
+                case .robbing: let yes = self.game.wantsRob(level: level); self.game.rob(yes); phrase = yes ? "抢地主" : "不抢"
+                case .doubling: let yes = self.game.wantsDouble(level: level); self.game.double(yes); phrase = yes ? "加倍" : "不加倍"
                 case .playing:
-                    if let move = self.game.suggestedMove() { try self.game.play(move.cards); phrase = move.name; played = true } else { let canBeat = !Rules.legalMoves(hand: self.game.hands[seat], previous: self.game.lastMove).isEmpty; try self.game.pass(); phrase = canBeat ? "不出" : "要不起" }
+                    if let move = self.game.suggestedMove(level: level) { try self.game.play(move.cards); phrase = move.name; played = true } else { let canBeat = !Rules.legalMoves(hand: self.game.hands[seat], previous: self.game.lastMove).isEmpty; try self.game.pass(); phrase = canBeat ? "不出" : "要不起" }
                 case .finished: return
                 }
                 self.audio.announce(phrase, seat: seat); if played { self.announceRemaining(seat) }; self.save(); self.celebrate(); if self.game.message == "大家都不叫，重新发牌" { self.startDeal() } else { self.schedule() }
@@ -391,7 +428,7 @@ struct TableView: View {
                 .position(x:humanWidth + handWidth / 2,y:height * (session.doubleRow ? 0.58 : 0.655))
             hand(width:handWidth).frame(width:handWidth)
                 .position(x:humanWidth + handWidth / 2,y:height * (session.doubleRow ? 0.755 : 0.79))
-            Text(session.error.isEmpty ? (session.selected.isEmpty && !session.doubleRow && session.game.hands[0].count >= 17 && handWidth < 800 ? "手牌较密，可点右侧“双排大牌”" : session.selectionName) : session.error)
+            Text(session.error.isEmpty ? (session.tip.isEmpty ? (session.selected.isEmpty && !session.doubleRow && session.game.hands[0].count >= 17 && handWidth < 800 ? "手牌较密，可点右侧“双排大牌”" : session.selectionName) : session.tip) : session.error)
                 .font(.system(size:18,weight:.semibold)).foregroundStyle(session.error.isEmpty ? ink : Color(red:0.64,green:0.05,blue:0.03))
                 .padding(.horizontal,15).padding(.vertical,4)
                 .background(Color(red:1,green:0.94,blue:0.77).opacity(0.95),in:Capsule())
@@ -412,7 +449,9 @@ struct TableView: View {
         HStack(spacing:16) {
             VStack(alignment:.leading,spacing:2) {
                 Text("亲友斗地主").font(.system(size:27,weight:.heavy))
-                Text("离线单机 · 不限时").font(.system(size:14,weight:.semibold))
+                Text("离线单机 · 不限时 · 电脑：\(session.computerLevel.label)")
+                    .font(.system(size:14,weight:.semibold))
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }.foregroundStyle(Color(red:1,green:0.94,blue:0.72))
                 .padding(.horizontal,15).padding(.vertical,8)
                 .background(Color(red:0.31,green:0.13,blue:0.08).opacity(0.9),in:RoundedRectangle(cornerRadius:15))
@@ -432,7 +471,7 @@ struct TableView: View {
             HStack(spacing:8) {
                 Button("重来") { session.confirmRestart = true }
                     .accessibilityHint("结束当前牌局并重新发牌，欢乐积分保持不变")
-                Button("声音设置") { session.settings = true }
+                Button("牌桌设置") { session.settings = true }
             }
             .font(.system(size:18,weight:.bold)).buttonStyle(.borderedProminent)
             .tint(Color(red:0.43,green:0.25,blue:0.09)).controlSize(.large)
@@ -630,6 +669,28 @@ struct TableView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("电脑水平").font(.title2.bold())
+                        HStack(spacing: 12) {
+                            ForEach(ComputerLevel.allCases, id: \.self) { level in
+                                let selected = session.computerLevel == level
+                                Button { session.computerLevel = level } label: {
+                                    Text(level.label)
+                                        .font(.title3.bold())
+                                        .frame(maxWidth: .infinity, minHeight: 48)
+                                        .foregroundStyle(selected ? ink : .primary)
+                                        .background(selected ? gold : Color.secondary.opacity(0.16), in: RoundedRectangle(cornerRadius: 12))
+                                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? Color(red: 0.48, green: 0.25, blue: 0.06) : Color.secondary.opacity(0.35), lineWidth: selected ? 2.5 : 1))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(selected ? .isSelected : [])
+                                .accessibilityHint(level.summary)
+                            }
+                        }
+                        Text(session.computerLevel.summary + "立即生效，当前这一局也会改变。")
+                            .font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Divider()
                     VStack(alignment: .leading, spacing: 18) {
                         Text("牌桌声音").font(.title2.bold())
                         volume("报牌声音", value: $session.voice)
@@ -642,7 +703,7 @@ struct TableView: View {
                         Button("试听：勾、皮蛋、老kei、es") { session.audition() }
                             .buttonStyle(.borderedProminent).controlSize(.large)
                         Text("报牌与音效使用本地原声素材，支持离线播放。点击试听可听 J、Q、K、A 的实际录音；未包含的台词由系统中文语音补充。素材口音不等同于湖州方言。背景音乐默认音量为20%，可单独调节。")
-                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            .font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     Divider()
                     VStack(alignment: .leading, spacing: 18) {
@@ -655,7 +716,7 @@ struct TableView: View {
                     Divider()
                     VStack(alignment: .leading, spacing: 18) {
                         Text("电脑采用本地规则策略，不读取其他玩家未公开的手牌。无需账号，欢乐积分不涉及金钱。")
-                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            .font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         Button("重新发牌", role: .destructive) { session.settings = false; session.confirmRestart = true }
                             .buttonStyle(.bordered).controlSize(.large)
                     }
@@ -665,7 +726,7 @@ struct TableView: View {
                 .padding(.horizontal, 28)
                 .padding(.vertical, 24)
             }
-            .navigationTitle("声音与设置")
+            .navigationTitle("牌桌设置")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { session.settings = false } } }
         }
         #if os(macOS)
