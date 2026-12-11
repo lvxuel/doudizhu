@@ -306,9 +306,9 @@ private enum HandEvaluator {
         var best = evaluateLeaf(c, sequenceTurns: sequenceTurns, planeMask: planeMask, seqControl: seqControl, unseen: unseen)
         guard nodes < 128 else { return best }
         var r = minRank
-        while r <= 12 {
+        while r <= 13 {
             // Do not break bombs during sequence search.
-            if c[r] >= 3 && c[r] < 4 && r <= 13 && c[r + 1] >= 3 && c[r + 1] < 4 {
+            if c[r] >= 3 && c[r] < 4 && c[r + 1] >= 3 && c[r + 1] < 4 {
                 var end = r + 1
                 while end + 1 <= 14 && c[end + 1] >= 3 && c[end + 1] < 4 { end += 1 }
                 for length in stride(from: end - r + 1, through: 2, by: -1) {
@@ -529,8 +529,8 @@ private extension Game {
             var cost = 0
             for card in move.cards {
                 let c = counts[card.rank]
-                let multPenalty = c == 4 ? 1000 : (c == 3 ? 100 : (c == 2 ? 20 : 0))
-                let seqPenalty = straightMask[card.rank] ? 15 : 0
+                let multPenalty = c == 4 ? 1000 : (c == 3 ? 120 : (c == 2 ? 20 : 0))
+                let seqPenalty = (c < 2 && straightMask[card.rank]) ? 35 : (straightMask[card.rank] ? 15 : 0)
                 cost += card.rank + multPenalty + seqPenalty
             }
             return cost
@@ -567,6 +567,15 @@ private extension Game {
 
         // 1. Teammate cooperation when following another farmer.
         if let previous = lastMove, let lastPlayer, let landlord, turn != landlord, lastPlayer != landlord {
+            // Allow overtaking a teammate for a 100% guaranteed 2-turn win where both moves are dominant.
+            let twoTurnWin = options.first { move in
+                let rest = removing(move.cards, from: hand)
+                guard let restMove = Rules.classify(rest) else { return false }
+                return isDominant(move, unseen: unseen, maxOppCards: maxOpp, allowBombs: false) &&
+                       isDominant(restMove, unseen: unseen, maxOppCards: maxOpp, allowBombs: false)
+            }
+            if let twoTurnWin { return twoTurnWin }
+
             let remaining = hands[landlord].count
             let hasJoker = hand.contains { $0.rank >= 16 } || previous.cards.contains { $0.rank >= 16 }
             let rocketPossible = remaining == 2 && !hasJoker && previous.kind != "rocket"
@@ -596,7 +605,11 @@ private extension Game {
             }
         }
 
-        // 3. Urgent 1-card opponent / 1-card teammate tactics.
+        // 3. Urgent 1-card opponent / 1-card teammate tactics (without splitting a bomb or rocket).
+        let holdsRocket = counts[16] == 1 && counts[17] == 1
+        func isCleanSingle(_ move: Move) -> Bool {
+            move.kind == "single" && counts[move.strength] != 4 && !(holdsRocket && move.strength >= 16)
+        }
         if lastMove == nil, let landlord {
             let nextIsOpponent = turn == landlord || next == landlord
             if hands[next].count == 1 && nextIsOpponent {
@@ -609,16 +622,16 @@ private extension Game {
                     }
                     if let bestSafe = scored.max(by: { $0.score < $1.score }) { return bestSafe.move }
                 }
-                let singles = options.filter { $0.kind == "single" && counts[$0.strength] != 4 }
+                let singles = options.filter(isCleanSingle)
                 if let high = singles.max(by: { $0.strength < $1.strength }) { return high }
             } else if turn != landlord && next != landlord && hands[next].count == 1 {
-                let singles = options.filter { $0.kind == "single" && counts[$0.strength] != 4 }
+                let singles = options.filter(isCleanSingle)
                 if let low = singles.min(by: { $0.strength < $1.strength }) { return low }
             }
         }
         if let previous = lastMove, previous.kind == "single", let landlord,
            next != turn, hands[next].count == 1, (turn == landlord || next == landlord) {
-            let singles = options.filter { $0.kind == "single" && counts[$0.strength] != 4 }
+            let singles = options.filter(isCleanSingle)
             let hasBomb = options.contains { $0.kind == "bomb" || $0.kind == "rocket" }
             if let high = singles.max(by: { $0.strength < $1.strength }),
                !hasBomb || isDominant(high, unseen: unseen, maxOppCards: 1, allowBombs: true) {

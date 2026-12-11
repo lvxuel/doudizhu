@@ -174,13 +174,22 @@ final class TableSession: ObservableObject {
     private let backupKey = "doudizhu.game.v1.backup"
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let level = defaults.string(forKey: "computerLevel").flatMap(ComputerLevel.init(rawValue:)) ?? .defaultLevel
-        computerLevel = level
+        let storedLevel = defaults.string(forKey: "computerLevel").flatMap(ComputerLevel.init(rawValue:))
+        var resolvedLevel = storedLevel ?? .defaultLevel
+        computerLevel = resolvedLevel
         if let saved = Self.decodeSave(defaults.data(forKey: saveKey)) {
             game = saved
+            if storedLevel == nil, let savedLevel = saved.computerLevel {
+                resolvedLevel = savedLevel
+                computerLevel = savedLevel
+            }
         } else if let backup = defaults.data(forKey: backupKey), let saved = Self.decodeSave(backup) {
             game = saved
             defaults.set(backup, forKey: saveKey)
+            if storedLevel == nil, let savedLevel = saved.computerLevel {
+                resolvedLevel = savedLevel
+                computerLevel = savedLevel
+            }
             error = "上局主存档损坏，已从备用存档恢复"
         } else if defaults.data(forKey: saveKey) != nil {
             game = Game(); initialDealPending = true; error = "上局存档无法恢复，已开始新局"
@@ -192,7 +201,7 @@ final class TableSession: ObservableObject {
         effects = defaults.object(forKey: "effectVolume") as? Double ?? 0.6
         music = defaults.object(forKey: "recordedMusicVolumeV2") as? Double ?? 0.2
         slow = defaults.bool(forKey: "slow")
-        game.computerLevel = level
+        game.computerLevel = resolvedLevel
         audio.voiceVolume = Float(voice); audio.effectVolume = Float(effects); audio.musicVolume = Float(music)
     }
     private static func decodeSave(_ data: Data?) -> Game? {
@@ -292,10 +301,13 @@ final class TableSession: ObservableObject {
         task = Task { [weak self] in
             guard let self else { return }
             try? await Task.sleep(for: .milliseconds(self.slow ? 1900 : 1100))
-            while self.audio.isSpeaking && !Task.isCancelled {
+            var waitedMs = 0
+            while self.audio.isSpeaking && waitedMs < 5000 && !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
+                waitedMs += 100
             }
             guard !Task.isCancelled, self.active else { return }
+            self.error = ""
             let seat = self.game.turn
             var phrase = ""
             var played = false
@@ -402,13 +414,13 @@ struct TableView: View {
             opponent(2,index:0,height:sprite).position(x:width * 0.105,y:height * 0.28)
             opponent(1,index:2,height:sprite).position(x:width * 0.895,y:height * 0.28)
             currentPlay.frame(width:min(480,width * 0.47)).position(x:width / 2,y:height * ((session.game.lastMove?.cards.count ?? 0) > 10 ? 0.245 : 0.31))
-            Text(session.dealing ? "正在发牌…" : session.game.phase == .finished ? result : session.humanTurn ? "轮到您了，慢慢来" : "\(name(session.game.turn))正在思考…")
+                Text(session.dealing ? "正在发牌…" : session.game.phase == .finished ? result : session.humanTurn ? "轮到您了，慢慢来" : "\(name(session.game.turn))正在思考…")
                 .font(.system(size:25,weight:.bold)).foregroundStyle(ink)
                 .padding(.horizontal,20).padding(.vertical,7)
                 .background(Color(red:1,green:0.94,blue:0.75).opacity(0.94),in:Capsule())
                 .accessibilityAddTraits(.isHeader)
-                .position(x:width / 2,y:height * (session.doubleRow ? 0.42 : 0.47))
-            controls.position(x:width / 2,y:height * (session.doubleRow ? 0.50 : 0.565))
+                .position(x:width / 2,y:height * (session.doubleRow ? 0.39 : 0.47))
+            controls.position(x:width / 2,y:height * (session.doubleRow ? 0.465 : 0.565))
             VStack(spacing:8) {
                 character(index:1).frame(width:humanWidth + 35,height:min(250,height * 0.32))
                     .overlay(alignment: .top) { landlordBadge(0) }
@@ -425,9 +437,9 @@ struct TableView: View {
                         .overlay(Capsule().strokeBorder(Color(red:0.48,green:0.25,blue:0.06),lineWidth:2))
                 }.buttonStyle(.plain)
             }.foregroundStyle(ink).frame(width:handWidth - 10)
-                .position(x:humanWidth + handWidth / 2,y:height * (session.doubleRow ? 0.58 : 0.655))
-            hand(width:handWidth).frame(width:handWidth)
-                .position(x:humanWidth + handWidth / 2,y:height * (session.doubleRow ? 0.755 : 0.79))
+                .position(x:humanWidth + handWidth / 2,y:height * (session.doubleRow ? 0.525 : 0.655))
+            hand(width:handWidth, compactDoubleRow: height < 740).frame(width:handWidth)
+                .position(x:humanWidth + handWidth / 2,y:height * (session.doubleRow ? 0.735 : 0.79))
             Text(session.error.isEmpty ? (session.tip.isEmpty ? (session.selected.isEmpty && !session.doubleRow && session.game.hands[0].count >= 17 && handWidth < 800 ? "手牌较密，可点右侧“双排大牌”" : session.selectionName) : session.tip) : session.error)
                 .font(.system(size:18,weight:.semibold)).foregroundStyle(session.error.isEmpty ? ink : Color(red:0.64,green:0.05,blue:0.03))
                 .padding(.horizontal,15).padding(.vertical,4)
@@ -482,13 +494,13 @@ struct TableView: View {
             HStack(spacing: 6) {
                 Text("欢乐积分  \(session.game.balance)")
                 Button("积分说明") { session.showPointsInfo = true }
-                    .font(.system(size:15,weight:.bold))
+                    .font(.system(size:15,weight:.bold)).frame(minHeight: 44).contentShape(Rectangle())
                     .accessibilityLabel("欢乐积分说明")
             }
             Spacer()
             Text("本局  ×\(session.game.multiplier)\(session.game.doubled[0] ? " · 您已加倍" : "")")
             Spacer()
-            Button("取消选牌") { session.clear() }.buttonStyle(.plain).padding(.horizontal,14).padding(.vertical,5)
+            Button("取消选牌") { session.clear() }.buttonStyle(.plain).padding(.horizontal,14).frame(minHeight: 44)
                 .background(Color(red:0.48,green:0.29,blue:0.14),in:Capsule())
         }.font(.system(size:19,weight:.bold)).foregroundStyle(Color(red:1,green:0.94,blue:0.72))
             .padding(.horizontal,16).padding(.vertical,7)
@@ -537,7 +549,7 @@ struct TableView: View {
                 Text(session.dealing ? "发牌中" : session.game.phase == .bidding ? "正在叫地主" : session.game.phase == .robbing ? "正在抢地主" : session.game.phase == .doubling ? "正在选择加倍" : "正在出牌").font(.system(size:16,weight:.bold)).foregroundStyle(.white)
                     .padding(.horizontal,12).padding(.vertical,3).background(Color(red:0.42,green:0.16,blue:0.06),in:Capsule())
             }
-            if session.game.lastPlayer != seat && session.game.message == "\(name(seat))：不出" && session.game.phase == .playing {
+            if session.game.lastMove != nil && session.game.lastPlayer != seat && session.game.message == "\(name(seat))：不出" && session.game.phase == .playing {
                 Text("不出").font(.system(size:20,weight:.bold)).foregroundStyle(.white)
                     .padding(.horizontal,12).padding(.vertical,4).background(Color.brown,in:Capsule())
             }
@@ -601,12 +613,14 @@ struct TableView: View {
             }
         }
     }
-    private func hand(width: CGFloat) -> some View {
+    private func hand(width: CGFloat, compactDoubleRow: Bool = false) -> some View {
         let cards = session.dealing ? Array(session.game.hands[0].prefix(session.dealtCount)) : session.game.hands[0]
         let rows = session.doubleRow ? 2 : 1
         let count = max(1, Int(ceil(Double(cards.count) / Double(rows))))
         let stride = max(20, min(74, (width - 88) / CGFloat(max(1,count - 1))))
-        return VStack(spacing:20) {
+        let rowHeight: CGFloat = session.doubleRow ? (compactDoubleRow ? 96 : 103) : 166
+        let rowSpacing: CGFloat = compactDoubleRow ? 14 : 20
+        return VStack(spacing: rowSpacing) {
             ForEach(0..<rows,id:\.self) { row in
                 let start = min(row * count,cards.count)
                 let end = min(start + count,cards.count)
@@ -616,7 +630,7 @@ struct TableView: View {
                             CardFace(card:card,large:true)
                                 .overlay(RoundedRectangle(cornerRadius:8).stroke(session.selected.contains(card.id) ? Color.orange : Color.clear,lineWidth:4))
                                 .offset(y:session.selected.contains(card.id) ? -14 : 0)
-                        }.buttonStyle(.plain).frame(width:index == end - start - 1 ? 88 : stride,height:session.doubleRow ? 103 : 166,alignment:.leading)
+                        }.buttonStyle(.plain).frame(width:index == end - start - 1 ? 88 : stride,height:rowHeight,alignment:.leading)
                             .transition(reduceMotion ? .identity : .opacity)
                             .accessibilityLabel("\(card.rankText)\(card.suitText)\(session.selected.contains(card.id) ? "，已选中" : "")")
                             .accessibilityAddTraits(session.selected.contains(card.id) ? .isSelected : [])
@@ -626,7 +640,7 @@ struct TableView: View {
                 .contentShape(Rectangle())
                 .highPriorityGesture(handDrag(cards: Array(cards[start..<end]), stride: stride))
             }
-        }.frame(maxWidth:.infinity,minHeight:session.doubleRow ? 226 : 176,alignment:.center)
+        }.frame(maxWidth:.infinity,minHeight:session.doubleRow ? (rowHeight * 2 + rowSpacing) : 176,alignment:.center)
             .animation(session.dealing && !reduceMotion ? .easeInOut(duration: 0.16) : nil, value: session.dealtCount)
             .onChange(of: draggingHand) { _, dragging in
                 if !dragging { selectionBeforeDrag = nil }
@@ -644,6 +658,7 @@ struct TableView: View {
                 let ids = Set(cards[min(start,end)...max(start,end)].map(\.id))
                 session.selected = initial.contains(cards[start].id) ? initial.subtracting(ids) : initial.union(ids)
                 session.error = ""
+                session.tip = ""
             }
             .onEnded { _ in selectionBeforeDrag = nil }
     }

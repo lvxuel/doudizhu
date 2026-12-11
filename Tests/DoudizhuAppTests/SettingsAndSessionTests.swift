@@ -46,6 +46,28 @@ final class SettingsAndSessionTests: XCTestCase {
         let recovered = TableSession(defaults: defaults)
         XCTAssertEqual(recovered.game.hands, firstSave.hands)
         XCTAssertTrue(recovered.game.isRestorable)
+        XCTAssertFalse(recovered.error.isEmpty)
+
+        defaults.set(Data("corrupt".utf8), forKey: key)
+        defaults.set(Data("also-corrupt".utf8), forKey: "doudizhu.game.v1.backup")
+        let fallback = TableSession(defaults: defaults)
+        XCTAssertTrue(fallback.game.isRestorable)
+        XCTAssertFalse(fallback.error.isEmpty)
+    }
+
+    @MainActor
+    func testSavedComputerLevelIsPreservedWhenDefaultsHasNoOverride() {
+        let name = "DoudizhuSavedLevelTests.\(UUID())", key = "doudizhu.game.v1"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        var game = Game(seed: 51)
+        game.computerLevel = .standard
+        defaults.set(try! JSONEncoder().encode(game), forKey: key)
+
+        let session = TableSession(defaults: defaults)
+        XCTAssertEqual(session.computerLevel, .standard)
+        XCTAssertEqual(session.game.computerLevel, .standard)
     }
 
     @MainActor

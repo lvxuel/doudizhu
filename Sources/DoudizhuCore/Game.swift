@@ -186,13 +186,20 @@ public struct Game: Codable, Sendable {
               (lastMove == nil) == (lastPlayer == nil),
               lastMove.map({ Rules.classify($0.cards) == $0 }) ?? true else { return false }
         if [.bidding, .robbing].contains(phase) {
-            guard played.isEmpty, cardIDs.isDisjoint(with: bottomIDs), cards.count + bottom.count == 54 else { return false }
+            guard played.isEmpty, lastMove == nil, lastPlayer == nil,
+                  hands.allSatisfy({ $0.count == 17 }),
+                  cardIDs.isDisjoint(with: bottomIDs), cards.count + bottom.count == 54 else { return false }
         }
         if [.doubling, .playing, .finished].contains(phase) {
             guard landlord != nil else { return false }
-            if playedCards != nil && cards.count + played.count != 54 { return false }
+            if playedCards != nil {
+                guard cards.count + played.count == 54,
+                      lastMove.map({ Set($0.cards.map(\.id)).isSubset(of: playedIDs) }) ?? true else { return false }
+            }
         }
-        if phase == .finished { return winner.map { hands[$0].isEmpty } ?? false }
+        if phase == .finished {
+            return winner.map { w in (0..<3).filter { hands[$0].isEmpty } == [w] } ?? false
+        }
         guard hands.allSatisfy({ !$0.isEmpty }) else { return false }
         return winner == nil
     }

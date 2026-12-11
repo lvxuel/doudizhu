@@ -244,6 +244,82 @@ final class ComputerStrategyTests: XCTestCase {
         var badPlayed = game
         badPlayed.playedCards = [game.hands[0][0]]
         XCTAssertFalse(badPlayed.isRestorable)
+
+        var biddingWithMove = Game(seed: 26)
+        biddingWithMove.lastMove = Rules.classify(cards([3]))
+        XCTAssertFalse(biddingWithMove.isRestorable)
+
+        var doubleEmpty = game
+        doubleEmpty.phase = .finished
+        doubleEmpty.winner = 0
+        doubleEmpty.hands[0] = []
+        doubleEmpty.hands[1] = []
+        XCTAssertFalse(doubleEmpty.isRestorable)
+    }
+
+    func testExpertDecomposesKingAcePlane() {
+        var game = Game(seed: 27)
+        game.phase = .playing
+        game.landlord = 0
+        game.turn = 0
+        // KKK AAA + 3, 4 + 5: minimum turns is 2 (KKKAAA+34, 5), should not split KKK and AAA separately.
+        game.hands = [
+            cards([13, 13, 13, 14, 14, 14, 3, 4, 5]),
+            cards([6, 7, 8, 9, 10, 11]),
+            cards([6, 7, 8, 9, 10, 12])
+        ]
+        let move = game.suggestedMove(level: .expert)
+        XCTAssertEqual(move?.kind, "planeSingles")
+        XCTAssertEqual(move?.strength, 14)
+    }
+
+    func testExpertTakesGuaranteedTwoTurnWinOverTeammatePass() {
+        var game = Game(seed: 28)
+        game.phase = .playing
+        game.landlord = 2
+        game.turn = 0
+        game.lastPlayer = 1
+        // Teammate led single(3), turn 0 (next = teammate) holds 大王 + 22 (both dominant: 100% 2-turn win).
+        game.hands = [
+            cards([17, 15, 15]),
+            cards([6, 7, 8, 9]),
+            cards([5, 10, 11])
+        ]
+        game.lastMove = Rules.classify(cards([3]))
+        XCTAssertEqual(game.suggestedMove(level: .expert)?.strength, 17)
+    }
+
+    func testExpertDoesNotSplitRocketAgainstOneCardOpponent() {
+        var game = Game(seed: 29)
+        game.phase = .playing
+        game.landlord = 1
+        game.turn = 0
+        game.lastPlayer = 2
+        game.hands = [
+            cards([16, 17, 4, 4, 5, 5]),
+            cards([3]),
+            cards([6, 7, 8])
+        ]
+        game.lastMove = Rules.classify(cards([3]))
+        XCTAssertEqual(game.suggestedMove(level: .expert)?.kind, "rocket")
+    }
+
+    func testExpertPrunesToKeepIntactStraightOverPairWings() {
+        var game = Game(seed: 30)
+        game.phase = .playing
+        game.landlord = 0
+        game.turn = 0
+        // Options > 45 with plane 333444 + pair 55 + straight 78910JQK: should play 333444+55 and leave 7..K intact!
+        game.hands = [
+            cards([3, 3, 3, 4, 4, 4, 5, 5, 7, 8, 9, 10, 11, 12, 13]),
+            cards([6, 8, 9, 11, 14, 15]),
+            cards([6, 10, 11, 14, 15, 16])
+        ]
+        XCTAssertGreaterThan(Rules.legalMoves(hand: game.hands[0], previous: nil).count, 45)
+        let move = game.suggestedMove(level: .expert)
+        XCTAssertEqual(move?.kind, "planeSingles")
+        let ranks = Set(move?.cards.map(\.rank) ?? [])
+        XCTAssertEqual(ranks, Set([3, 4, 5]))
     }
 
     func testEveryLevelPlaysCompleteValidRounds() throws {
