@@ -8,7 +8,8 @@ mkdir -p "$app_dir/Contents/Resources"
 cp -R Sources/DoudizhuApp/Resources/gaming Sources/DoudizhuApp/Resources/cards Sources/DoudizhuApp/Resources/art "$app_dir/Contents/Resources/"
 iconset_dir=".build/AppIcon.iconset"
 mkdir -p "$iconset_dir"
-icon_source="Assets/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+icon_source=".build/AppIcon-rounded.png"
+swift scripts/rounded_mac_icon.swift Assets/Assets.xcassets/AppIcon.appiconset/AppIcon.png "$icon_source"
 for size in 16 32 128 256 512; do
     sips -z "$size" "$size" "$icon_source" --out "$iconset_dir/icon_${size}x${size}.png" >/dev/null
     double=$((size * 2))

@@ -41,8 +41,35 @@ final class CoreTests: XCTestCase {
         while game.phase == .robbing { game.rob(false) }
         game.double(true); game.double(true); game.double(false)
         game.hands[0]=cards([3]); try game.play(game.hands[0])
-        XCTAssertEqual(game.roundDelta, 6)
-        XCTAssertEqual(game.scores, [6,-4,-2])
+        XCTAssertEqual(game.roundDelta, 60)
+        XCTAssertEqual(game.scores, [60,-40,-20])
+    }
+    func testBalanceCapRefillAndPersistence() throws {
+        var g=Game(); g.turn=0; g.bid(true)
+        while g.phase == .robbing { g.rob(false) }
+        while g.phase == .doubling { g.double(false) }
+        g.humanBalance=35; g.multiplier=200; g.hands[0]=cards([6]); g.hands[1]=cards([3]); g.turn=1
+        try g.play(g.hands[1])
+        XCTAssertEqual(g.roundDelta, -35); XCTAssertEqual(g.balance, 10_000)
+        XCTAssertEqual(g.receivedRefill, true); XCTAssertEqual(g.scores.reduce(0,+), 0)
+        let restored=try JSONDecoder().decode(Game.self,from:JSONEncoder().encode(g))
+        XCTAssertEqual(restored.balance, 10_000); XCTAssertEqual(restored.roundDelta, -35)
+        g.deal(); XCTAssertEqual(g.balance, 10_000); XCTAssertNil(g.roundDelta)
+        var h=Game(); h.turn=0; h.bid(true)
+        while h.phase == .robbing { h.rob(false) }
+        while h.phase == .doubling { h.double(false) }
+        h.multiplier=200; h.hands[0]=cards([3]); try h.play(h.hands[0])
+        XCTAssertEqual(h.roundDelta, 1_000); XCTAssertEqual(h.balance, 11_000)
+        XCTAssertEqual(h.scores.reduce(0,+), 0)
+    }
+    func testLegacySaveAndAllDeclineKeepBalance() throws {
+        var g=Game(); g.humanBalance=1234; g.turn=0
+        g.bid(false); g.bid(false); g.bid(false)
+        XCTAssertEqual(g.balance, 1234)
+        var raw=try JSONSerialization.jsonObject(with:JSONEncoder().encode(g)) as! [String:Any]
+        raw.removeValue(forKey:"humanBalance"); raw.removeValue(forKey:"lastRoundDelta"); raw.removeValue(forKey:"receivedRefill")
+        let old=try JSONDecoder().decode(Game.self,from:JSONSerialization.data(withJSONObject:raw))
+        XCTAssertEqual(old.balance, 10_000); XCTAssertTrue(old.isRestorable)
     }
     func testCorruptInternalStateIsRejected() throws {
         let data = try JSONEncoder().encode(Game())

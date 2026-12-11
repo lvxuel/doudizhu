@@ -2,6 +2,9 @@ import SwiftUI
 import AVFoundation
 import ImageIO
 import DoudizhuCore
+#if os(macOS)
+import AppKit
+#endif
 
 @main
 struct DoudizhuApplication: App {
@@ -148,6 +151,7 @@ final class TableSession: ObservableObject {
     @Published var error = ""
     @Published var settings = false
     @Published var showRules = false
+    @Published var showPointsInfo = false
     @Published var confirmRestart = false
     @Published var doubleRow: Bool { didSet { UserDefaults.standard.set(doubleRow, forKey: "doubleRow") } }
     @Published var voice: Double { didSet { audio.voiceVolume = Float(voice); UserDefaults.standard.set(voice, forKey: "voiceVolume") } }
@@ -176,7 +180,7 @@ final class TableSession: ObservableObject {
     var humanTurn: Bool { !dealing && game.turn == 0 && game.phase != .finished }
     var selectedCards: [Card] { game.hands[0].filter { selected.contains($0.id) } }
     var selectionName: String {
-        guard !selected.isEmpty else { return "点选手牌，再点出牌" }
+        guard !selected.isEmpty else { return "点选或滑选手牌，再点出牌" }
         guard let move = Rules.classify(selectedCards) else { return "这些牌还不能组成牌型" }
         guard Rules.beats(move, game.lastMove) else { return "需要相同牌型且更大的牌" }
         return move.name
@@ -232,7 +236,7 @@ final class TableSession: ObservableObject {
             save()
         }
     }
-    func modalChanged() { if settings || showRules || confirmRestart { task?.cancel(); task = nil } else { schedule() } }
+    func modalChanged() { if settings || showRules || showPointsInfo || confirmRestart { task?.cancel(); task = nil } else { schedule() } }
     private func commit(_ action: (inout Game) throws -> Void) {
         do { try action(&game); clear(); save(); if game.message == "大家都不叫，重新发牌" { startDeal() } else { schedule() } } catch { self.error = error.localizedDescription }
     }
@@ -248,7 +252,7 @@ final class TableSession: ObservableObject {
     }
     private func schedule() {
         task?.cancel(); task = nil
-        guard active, !dealing, !settings, !showRules, !confirmRestart, game.turn != 0, game.phase != .finished else { return }
+        guard active, !dealing, !settings, !showRules, !showPointsInfo, !confirmRestart, game.turn != 0, game.phase != .finished else { return }
         task = Task { [weak self] in
             guard let self else { return }
             try? await Task.sleep(for: .milliseconds(self.slow ? 1900 : 1100))
@@ -304,6 +308,10 @@ private enum GameArtwork {
 struct TableView: View {
     @ObservedObject var session: TableSession
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var draggingHand = false
+    @State private var selectionBeforeDrag: Set<Int>?
+    @State private var victoryDismissed = false
     var body: some View {
         GeometryReader { geometry in
             ZStack {
@@ -319,15 +327,34 @@ struct TableView: View {
         }
         .sheet(isPresented: $session.settings) { settings }
         .sheet(isPresented: $session.showRules) { rules }
-        .confirmationDialog("重新发牌会结束当前对局", isPresented: $session.confirmRestart, titleVisibility: .visible) {
-            Button("重新发牌", role:.destructive) { session.restart() }
+        .alert("欢乐积分", isPresented: $session.showPointsInfo) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text("积分仅供娱乐。初始 10,000 分，底分 10 分；您每局最多赢或输 1,000 分。积分用完后自动补到 10,000 分。")
+        }
+        .confirmationDialog("要重新开始这一局吗？", isPresented: $session.confirmRestart, titleVisibility: .visible) {
+            Button("重来", role:.destructive) { session.restart() }
             Button("继续这一局",role:.cancel) {}
+        } message: {
+            Text("当前牌局会结束，欢乐积分保持不变。")
         }
         .onChange(of: session.settings) { _, _ in session.modalChanged() }
         .onChange(of: session.showRules) { _, _ in session.modalChanged() }
+        .onChange(of: session.showPointsInfo) { _, _ in session.modalChanged() }
         .onChange(of: session.confirmRestart) { _, _ in session.modalChanged() }
+        .onChange(of: session.game.phase) { _, phase in
+            if phase != .finished { victoryDismissed = false }
+        }
         .onChange(of: scenePhase) { _, phase in session.lifecycle(phase == .active) }
-        .onAppear { session.lifecycle(true) }
+        .onAppear {
+            #if os(macOS)
+            if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+               let icon = NSImage(contentsOf: url) {
+                NSApplication.shared.applicationIconImage = icon
+            }
+            #endif
+            session.lifecycle(true)
+        }
     }
     private func stage(width: CGFloat, height: CGFloat) -> some View {
         let sprite = min(280,max(215,height * 0.33))
@@ -347,6 +374,7 @@ struct TableView: View {
             controls.position(x:width / 2,y:height * (session.doubleRow ? 0.50 : 0.565))
             VStack(spacing:8) {
                 character(index:1).frame(width:humanWidth + 35,height:min(250,height * 0.32))
+                    .overlay(alignment: .top) { landlordBadge(0) }
                 nameplate(0)
             }.position(x:humanWidth * 0.47,y:height - (min(250,height * 0.32) + 46) / 2 - 65)
             HStack {
@@ -369,34 +397,16 @@ struct TableView: View {
                 .background(Color(red:1,green:0.94,blue:0.77).opacity(0.95),in:Capsule())
                 .position(x:humanWidth + handWidth / 2,y:height - 62)
             footer.frame(width:width - 30).position(x:width / 2,y:height - 23)
-            if session.dealing {
-                dealingCards(width: width, height: height)
-                    .allowsHitTesting(false).accessibilityLabel("正在发牌")
+            if session.game.phase == .finished && humanWon && !victoryDismissed {
+                Color.black.opacity(0.45).frame(width:width,height:height)
+                VictoryPanel(score: session.game.roundDelta ?? 0,
+                             refilled: session.game.receivedRefill == true,
+                             showTable: { victoryDismissed = true },
+                             restart: { session.restart() })
+                    .frame(width:min(500, width - 40))
+                    .position(x:width / 2,y:height / 2)
             }
         }.frame(width:width,height:height)
-    }
-    private func dealingCards(width: CGFloat, height: CGFloat) -> some View {
-        ZStack {
-            ForEach(0..<3) { seat in
-                let destinations: [(CGFloat, CGFloat)] = [
-                    (width * 0.52, height * 0.77), (width * 0.83, height * 0.32), (width * 0.17, height * 0.32)
-                ]
-                let target = destinations[seat]
-                let dx: CGFloat = width / 2 - target.0
-                let dy: CGFloat = height * 0.31 - target.1
-                Text("♠")
-                    .font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 44, height: 64)
-                    .background(Color(red:0.12,green:0.38,blue:0.65), in: RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.white, lineWidth: 2))
-                    .position(x: session.dealtCount == 0 ? width / 2 : target.0,
-                              y: session.dealtCount == 0 ? height * 0.31 : target.1)
-                    .opacity(session.dealtCount == 0 ? 0 : 1)
-                    .id(session.dealtCount * 3 + seat)
-                    .transition(AnyTransition.offset(x: dx, y: dy).combined(with: .opacity))
-            }
-        }
-        .animation(.easeOut(duration: 0.1), value: session.dealtCount)
     }
     private var header: some View {
         HStack(spacing:16) {
@@ -419,14 +429,23 @@ struct TableView: View {
                 }
             }.padding(7).background(Color(red:0.2,green:0.16,blue:0.1).opacity(0.65),in:RoundedRectangle(cornerRadius:12))
             Spacer()
-            Button("声音设置") { session.settings = true }
-                .font(.system(size:18,weight:.bold)).buttonStyle(.borderedProminent)
-                .tint(Color(red:0.43,green:0.25,blue:0.09)).controlSize(.large)
+            HStack(spacing:8) {
+                Button("重来") { session.confirmRestart = true }
+                    .accessibilityHint("结束当前牌局并重新发牌，欢乐积分保持不变")
+                Button("声音设置") { session.settings = true }
+            }
+            .font(.system(size:18,weight:.bold)).buttonStyle(.borderedProminent)
+            .tint(Color(red:0.43,green:0.25,blue:0.09)).controlSize(.large)
         }
     }
     private var footer: some View {
         HStack {
-            Text("娱乐积分  \(session.game.scores[0])")
+            HStack(spacing: 6) {
+                Text("欢乐积分  \(session.game.balance)")
+                Button("积分说明") { session.showPointsInfo = true }
+                    .font(.system(size:15,weight:.bold))
+                    .accessibilityLabel("欢乐积分说明")
+            }
             Spacer()
             Text("本局  ×\(session.game.multiplier)\(session.game.doubled[0] ? " · 您已加倍" : "")")
             Spacer()
@@ -445,12 +464,28 @@ struct TableView: View {
         Text("\(name(seat)) · \(role(seat))\(session.game.doubled[seat] ? " · 加倍" : "")")
             .font(.system(size:20,weight:.bold)).foregroundStyle(Color(red:1,green:0.96,blue:0.78))
             .padding(.horizontal,14).padding(.vertical,6)
-            .background(Color(red:0.28,green:0.15,blue:0.09).opacity(0.94),in:Capsule())
-            .overlay(Capsule().strokeBorder(Color(red:0.93,green:0.72,blue:0.32),lineWidth:1.5))
+            .background(isLandlord(seat) ? Color(red:0.62,green:0.08,blue:0.06) : Color(red:0.28,green:0.15,blue:0.09).opacity(0.94),in:Capsule())
+            .overlay(Capsule().strokeBorder(Color(red:0.93,green:0.72,blue:0.32),lineWidth:isLandlord(seat) ? 2.5 : 1.5))
+    }
+    private func isLandlord(_ seat: Int) -> Bool {
+        !session.dealing && [.doubling, .playing, .finished].contains(session.game.phase) && session.game.landlord == seat
+    }
+    @ViewBuilder private func landlordBadge(_ seat: Int) -> some View {
+        if isLandlord(seat) {
+            Text("地  主")
+                .font(.system(size: 25, weight: .heavy))
+                .foregroundStyle(Color(red:1,green:0.96,blue:0.78))
+                .padding(.horizontal, 18).padding(.vertical, 6)
+                .background(Color(red:0.68,green:0.06,blue:0.04), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color(red:1,green:0.82,blue:0.35), lineWidth: 3))
+                .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
+                .accessibilityLabel("\(name(seat))是地主")
+        }
     }
     private func opponent(_ seat: Int, index: Int, height: CGFloat) -> some View {
         VStack(spacing:4) {
             character(index:index).frame(width:height,height:height)
+                .overlay(alignment: .top) { landlordBadge(seat) }
             HStack(spacing:6) {
                 nameplate(seat)
                 Text("\(session.dealing ? session.dealtCount : session.game.hands[seat].count)")
@@ -543,19 +578,47 @@ struct TableView: View {
                                 .overlay(RoundedRectangle(cornerRadius:8).stroke(session.selected.contains(card.id) ? Color.orange : Color.clear,lineWidth:4))
                                 .offset(y:session.selected.contains(card.id) ? -14 : 0)
                         }.buttonStyle(.plain).frame(width:index == end - start - 1 ? 88 : stride,height:session.doubleRow ? 103 : 166,alignment:.leading)
+                            .transition(reduceMotion ? .identity : .opacity)
                             .accessibilityLabel("\(card.rankText)\(card.suitText)\(session.selected.contains(card.id) ? "，已选中" : "")")
                             .accessibilityAddTraits(session.selected.contains(card.id) ? .isSelected : [])
                     }
                 }
+                .frame(width: end > start ? CGFloat(end - start - 1) * stride + 88 : 0)
+                .contentShape(Rectangle())
+                .highPriorityGesture(handDrag(cards: Array(cards[start..<end]), stride: stride))
             }
         }.frame(maxWidth:.infinity,minHeight:session.doubleRow ? 226 : 176,alignment:.center)
+            .animation(session.dealing && !reduceMotion ? .easeInOut(duration: 0.16) : nil, value: session.dealtCount)
+            .onChange(of: draggingHand) { _, dragging in
+                if !dragging { selectionBeforeDrag = nil }
+            }
+    }
+    private func handDrag(cards: [Card], stride: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 8)
+            .updating($draggingHand) { _, state, _ in state = true }
+            .onChanged { value in
+                guard session.humanTurn, session.game.phase == .playing, !cards.isEmpty else { return }
+                let start = min(cards.count - 1, max(0, Int(max(0, value.startLocation.x) / stride)))
+                let end = min(cards.count - 1, max(0, Int(max(0, value.location.x) / stride)))
+                if selectionBeforeDrag == nil { selectionBeforeDrag = session.selected }
+                guard let initial = selectionBeforeDrag else { return }
+                let ids = Set(cards[min(start,end)...max(start,end)].map(\.id))
+                session.selected = initial.contains(cards[start].id) ? initial.subtracting(ids) : initial.union(ids)
+                session.error = ""
+            }
+            .onEnded { _ in selectionBeforeDrag = nil }
     }
     private var result: String {
         guard let winner = session.game.winner else { return "本局结束" }
         let won = winner == session.game.landlord ? session.game.landlord == 0 : session.game.landlord != 0
         let delta = session.game.roundDelta ?? 0
         let score = delta >= 0 ? "+\(delta)" : "\(delta)"
-        return (won ? "🎉 您赢啦！" : "这局差一点！") + " 本局积分 \(score)"
+        let refill = session.game.receivedRefill == true ? "\n积分已用完，已自动补充到 10,000 分" : ""
+        return (won ? "🎉 您赢啦！" : "这局差一点！") + " 本局积分 \(score)" + refill
+    }
+    private var humanWon: Bool {
+        guard let winner = session.game.winner else { return false }
+        return winner == session.game.landlord ? session.game.landlord == 0 : session.game.landlord != 0
     }
     private func role(_ seat: Int) -> String {
         if session.game.phase == .bidding { return "等待叫牌" }
@@ -591,7 +654,7 @@ struct TableView: View {
                     }
                     Divider()
                     VStack(alignment: .leading, spacing: 18) {
-                        Text("电脑采用本地规则策略，不读取其他玩家未公开的手牌。无需账号，娱乐积分不涉及金钱。")
+                        Text("电脑采用本地规则策略，不读取其他玩家未公开的手牌。无需账号，欢乐积分不涉及金钱。")
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         Button("重新发牌", role: .destructive) { session.settings = false; session.confirmRestart = true }
                             .buttonStyle(.bordered).controlSize(.large)
@@ -620,7 +683,7 @@ struct TableView: View {
     private var rules: some View {
         NavigationStack {
             ScrollView {
-                Text("一副牌54张，每人17张，地主获得3张底牌。地主先出，按您→小周→小兰的顺序轮流出牌。\n\n依次叫地主，全部不叫就重新发牌。叫牌后可以抢地主，抢一次倍数翻倍；之前不叫的人不能抢。地主拿底牌后，三人分别选择是否加倍。地主可在出牌前明牌，倍数翻倍。\n\n单牌、对子、三张、三带一或一对、顺子、连对、连续三张、飞机带单或带对、四带两单或两对均可出。顺子至少5张，连对至少3对，连续三张至少2组；2和大小王不加入连续主体。四带二不是炸弹。\n\n普通牌须同牌型、同张数才能比较。炸弹压普通牌，王炸最大。连续两家不出后，上一位出牌者自由领牌。\n\n地主先出完则地主获胜，任一农民先出完则两位农民共同获胜。炸弹和王炸翻倍；积分按双方个人加倍计算，三人分数合计为零。\n\n选牌后点“出牌”才会打出；“提示”只选牌，不会自动出牌。游戏不限时，离开应用自动暂停和保存。")
+                Text("一副牌54张，每人17张，地主获得3张底牌。地主先出，按您→小周→小兰的顺序轮流出牌。\n\n依次叫地主，全部不叫就重新发牌。叫牌后可以抢地主，抢一次倍数翻倍；之前不叫的人不能抢。地主拿底牌后，三人分别选择是否加倍。地主可在出牌前明牌，倍数翻倍。\n\n单牌、对子、三张、三带一或一对、顺子、连对、连续三张、飞机带单或带对、四带两单或两对均可出。顺子至少5张，连对至少3对，连续三张至少2组；2和大小王不加入连续主体。四带二不是炸弹。\n\n普通牌须同牌型、同张数才能比较。炸弹压普通牌，王炸最大。连续两家不出后，上一位出牌者自由领牌。\n\n地主先出完则地主获胜，任一农民先出完则两位农民共同获胜。炸弹和王炸翻倍；积分底分10分，按双方个人加倍计算；您每局最多赢或输1000分，积分用完自动补至10000分。\n\n选牌后点“出牌”才会打出；“提示”只选牌，不会自动出牌。游戏不限时，离开应用自动暂停和保存。")
                     .font(.system(size:23)).lineSpacing(10).fixedSize(horizontal:false,vertical:true)
                     .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,28).padding(.vertical,24)
             }.navigationTitle("游戏规则").toolbar { ToolbarItem(placement:.confirmationAction) { Button("知道了") { session.showRules = false } } }
@@ -670,6 +733,49 @@ struct CardFace: View {
         .accessibilityLabel("\(card.rankText)\(card.suitText)")
     }
 }
+private struct VictoryPanel: View {
+    let score: Int
+    let refilled: Bool
+    let showTable: () -> Void
+    let restart: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text("✨  🏆  ✨")
+                .font(.system(size: 52))
+                .scaleEffect(appeared ? 1 : 0.7)
+                .accessibilityHidden(true)
+            Text("您赢啦！")
+                .font(.system(size: 58, weight: .heavy))
+                .foregroundStyle(Color(red:0.68,green:0.06,blue:0.04))
+                .accessibilityAddTraits(.isHeader)
+            Text("本局积分  +\(score)")
+                .font(.system(size: 28, weight: .bold)).foregroundStyle(ink)
+            if refilled {
+                Text("积分已自动补充到 10,000 分")
+                    .font(.system(size: 19, weight: .semibold)).foregroundStyle(ink)
+            }
+            HStack(spacing: 18) {
+                GoldButton("查看牌局", secondary: true, action: showTable)
+                GoldButton("再来一局", action: restart)
+            }.padding(.top, 8)
+        }
+        .padding(.horizontal, 24).padding(.vertical, 24)
+        .frame(maxWidth: .infinity)
+        .background(Color(red:1,green:0.95,blue:0.78), in: RoundedRectangle(cornerRadius: 26))
+        .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(gold, lineWidth: 5))
+        .shadow(color: .black.opacity(0.35), radius: 14, y: 7)
+        .scaleEffect(appeared ? 1 : 0.92)
+        .opacity(appeared ? 1 : 0)
+        .onAppear {
+            if reduceMotion { appeared = true }
+            else { withAnimation(.spring(duration: 0.6, bounce: 0.24)) { appeared = true } }
+        }
+    }
+}
+
 struct GoldButton: View {
     let title: String
     var secondary = false

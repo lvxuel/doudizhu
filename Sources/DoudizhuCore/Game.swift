@@ -17,6 +17,11 @@ public struct Game: Codable, Sendable {
     public var multiplier = 1
     public var message = "请选择叫地主或不叫"
     public var scores = [0,0,0]
+    // Optional fields keep existing saved games decodable.
+    public var humanBalance: Int?
+    public var lastRoundDelta: Int?
+    public var receivedRefill: Bool?
+    public var balance: Int { humanBalance ?? 10_000 }
     public var doubled = [false,false,false]
     public var revealed = [false,false,false]
     public var history: [String] = []
@@ -28,7 +33,7 @@ public struct Game: Codable, Sendable {
     private var doubleCount = 0
     private var revealFactor = 1
     public init() { shuffleDeal() }
-    public mutating func deal() { let savedScores = scores; self = Game(); scores = savedScores }
+    public mutating func deal() { let savedScores = scores, savedBalance = balance; self = Game(); scores = savedScores; humanBalance = savedBalance }
     private mutating func shuffleDeal() {
         let deck = Card.deck.shuffled()
         hands = (0..<3).map { seat in Self.sorted(Array(deck[(seat*17)..<(seat*17+17)])) }
@@ -48,8 +53,8 @@ public struct Game: Codable, Sendable {
             declined[turn]=true; callCount += 1
             if callCount == 3 {
                 if let forced=firstRevealer { landlord=forced; finishRob(); return }
-                let oldScores=scores
-                self=Game(); scores=oldScores; record("大家都不叫，重新发牌")
+                let oldScores=scores, savedBalance=balance
+                self=Game(); scores=oldScores; humanBalance=savedBalance; record("大家都不叫，重新发牌")
             } else { turn=(turn+1)%3 }
         }
     }
@@ -100,26 +105,50 @@ public struct Game: Codable, Sendable {
         if passes == 2 { lastMove=nil;lastPlayer=nil;passes=0 }
     }
     private mutating func settle() {
-        guard let landlord,let winner else { return }
+        guard let landlord, let winner else { return }
         let sign = winner == landlord ? 1 : -1
-        for seat in 0..<3 where seat != landlord {
-            let amount=multiplier*(doubled[seat] ? 2 : 1)*(doubled[landlord] ? 2 : 1)
-            scores[seat] -= sign*amount;scores[landlord] += sign*amount
+        let farmers = (0..<3).filter { $0 != landlord }
+        // Values above the cap have the same settlement, so clamp before multiplication.
+        func stake(_ seat: Int) -> Int {
+            min(1_000, min(multiplier, 100) * 10 * (doubled[seat] ? 2 : 1) * (doubled[landlord] ? 2 : 1))
         }
+        var amounts = farmers.map { stake($0) }
+        let humanLoses = (landlord == 0 && sign < 0) || (landlord != 0 && sign > 0)
+        let limit = humanLoses ? min(1_000, balance) : 1_000
+        if landlord == 0 {
+            let total = amounts.reduce(0,+)
+            if total > limit {
+                let first = amounts[0] * limit / total
+                amounts = [first, limit - first]
+            }
+        } else if let index = farmers.firstIndex(of: 0) {
+            amounts[index] = min(amounts[index], limit)
+        }
+        let oldHumanScore = scores[0]
+        for (index, seat) in farmers.enumerated() {
+            scores[seat] -= sign * amounts[index]
+            scores[landlord] += sign * amounts[index]
+        }
+        let delta = scores[0] - oldHumanScore
+        lastRoundDelta = delta
+        let newBalance = balance + delta
+        receivedRefill = newBalance == 0
+        humanBalance = newBalance == 0 ? 10_000 : newBalance
         record(winner == landlord ? "地主胜利！再来一局吧" : "农民胜利！配合得漂亮")
     }
-    /// The human player's score change for the completed round.
+    /// Recorded settlement preserves capped results and is absent in legacy saves.
     public var roundDelta: Int? {
-        guard phase == .finished, let landlord, let winner else { return nil }
+        guard phase == .finished else { return nil }
+        if let lastRoundDelta { return lastRoundDelta }
+        guard let landlord, let winner else { return nil }
         let sign = winner == landlord ? 1 : -1
         func amount(_ farmer: Int) -> Int { multiplier * (doubled[farmer] ? 2 : 1) * (doubled[landlord] ? 2 : 1) }
-        if landlord == 0 { return (1...2).reduce(0) { $0 + sign * amount($1) } }
-        return -sign * amount(0)
+        return landlord == 0 ? (1...2).reduce(0) { $0 + sign * amount($1) } : -sign * amount(0)
     }
     /// Validates persisted state before any indexed access or state transition.
     public var isRestorable: Bool {
         guard hands.count == 3, scores.count == 3, doubled.count == 3, revealed.count == 3,
-              declined.count == 3, (0..<3).contains(turn), bottom.count == 3,
+              declined.count == 3, (1...Int.max).contains(balance), (0..<3).contains(turn), bottom.count == 3,
               Set(bottom.map(\.id)).count == 3, (0...1).contains(passes), multiplier > 0,
               (0...3).contains(callCount), (0...3).contains(doubleCount), [1,2,3,4,5].contains(revealFactor),
               robQueue.allSatisfy({ (0..<3).contains($0) }), Set(robQueue).count == robQueue.count,

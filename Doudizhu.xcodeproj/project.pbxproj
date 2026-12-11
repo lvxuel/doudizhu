@@ -1,51 +1,237 @@
 // !$*UTF8*$!
-{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
-DFA3D0DDB53F4369EA8C9FE7 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/DoudizhuApp/App.swift"; sourceTree = SOURCE_ROOT; };
-605F6F8EA254610836A9595E = { isa = PBXBuildFile; fileRef = DFA3D0DDB53F4369EA8C9FE7; };
-38A007151ABE87CC01A5B6E9 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = Doudizhu.app; sourceTree = BUILT_PRODUCTS_DIR; };
-BBB71A8862302FEAD6B15FF1 = { isa = PBXBuildFile; productRef = D069509556BFAFFC25586CC3; };
-D069509556BFAFFC25586CC3 = { isa = XCSwiftPackageProductDependency; package = 582681C2EAE02B3F3D399C0C; productName = DoudizhuCore; };
-582681C2EAE02B3F3D399C0C = { isa = XCLocalSwiftPackageReference; relativePath = .; };
-BCE16DD0260827ECF338C787 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (605F6F8EA254610836A9595E); runOnlyForDeploymentPostprocessing = 0; };
-7561BFB015D8F536760CB671 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (BBB71A8862302FEAD6B15FF1); runOnlyForDeploymentPostprocessing = 0; };
-3685E330EC5277A9DD5661C6 = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets/Assets.xcassets; sourceTree = SOURCE_ROOT; };
-AA400DFD4219F700A8EA7668 = { isa = PBXBuildFile; fileRef = 3685E330EC5277A9DD5661C6; };
-47618C808D0DBC1845AE03EB = { isa = PBXFileReference; lastKnownFileType = folder; path = Sources/DoudizhuApp/Resources/gaming; sourceTree = SOURCE_ROOT; };
-C8D3756E45B644CE8B817869 = { isa = PBXFileReference; lastKnownFileType = folder; path = Sources/DoudizhuApp/Resources/cards; sourceTree = SOURCE_ROOT; };
-4F468A6824D620BF0F58640C = { isa = PBXFileReference; lastKnownFileType = folder; path = Sources/DoudizhuApp/Resources/art; sourceTree = SOURCE_ROOT; };
-F1984F8BEDE0BADC664ED9A5 = { isa = PBXBuildFile; fileRef = C8D3756E45B644CE8B817869; };
-DFA867CD2A02BFAE41F8DA71 = { isa = PBXBuildFile; fileRef = 4F468A6824D620BF0F58640C; };
-6422E3D9A5545737B5C2E6C8 = { isa = PBXBuildFile; fileRef = 47618C808D0DBC1845AE03EB; };
-0189424A5A60FED329FA868E = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (6422E3D9A5545737B5C2E6C8,F1984F8BEDE0BADC664ED9A5,DFA867CD2A02BFAE41F8DA71,AA400DFD4219F700A8EA7668); runOnlyForDeploymentPostprocessing = 0; };
-FBDC4F23F93125BBEEAE800C = { isa = PBXGroup; children = (38A007151ABE87CC01A5B6E9); name = Products; sourceTree = "<group>"; };
-E50290A24C49A459B43487C5 = { isa = PBXGroup; children = (DFA3D0DDB53F4369EA8C9FE7,FBDC4F23F93125BBEEAE800C,47618C808D0DBC1845AE03EB,C8D3756E45B644CE8B817869,4F468A6824D620BF0F58640C,3685E330EC5277A9DD5661C6); sourceTree = "<group>"; };
-89E1FD6268CC0F221A2BE178 = { isa = XCBuildConfiguration; name = Debug; buildSettings = { CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 6.0; }; };
-E9B2E96ABC5F6856F2BE79CF = { isa = XCBuildConfiguration; name = Debug; buildSettings = {
-    PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = com.family.doudizhu;
-    SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-    TARGETED_DEVICE_FAMILY = 2; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-    SUPPORTS_MACCATALYST = NO; SWIFT_VERSION = 6.0; CODE_SIGN_STYLE = Automatic;
-    INFOPLIST_FILE = Assets/Info.plist; GENERATE_INFOPLIST_FILE = NO; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-    SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-    }; };
-E6DE6C99132752C914FEF632 = { isa = XCBuildConfiguration; name = Release; buildSettings = { CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 6.0; }; };
-5A8C91857F674E16E2724F47 = { isa = XCBuildConfiguration; name = Release; buildSettings = {
-    PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = com.family.doudizhu;
-    SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-    TARGETED_DEVICE_FAMILY = 2; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-    SUPPORTS_MACCATALYST = NO; SWIFT_VERSION = 6.0; CODE_SIGN_STYLE = Automatic;
-    INFOPLIST_FILE = Assets/Info.plist; GENERATE_INFOPLIST_FILE = NO; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-    SWIFT_OPTIMIZATION_LEVEL = "-O";
-    }; };
-49EA05A46B1A86EA7E413B43 = { isa = XCConfigurationList; buildConfigurations = (89E1FD6268CC0F221A2BE178,E6DE6C99132752C914FEF632); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-8A8642C6B28662881237D956 = { isa = XCConfigurationList; buildConfigurations = (E9B2E96ABC5F6856F2BE79CF,5A8C91857F674E16E2724F47); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-7D1043473D55BFA90E8530D3 = { isa = PBXNativeTarget; buildConfigurationList = 8A8642C6B28662881237D956;
-    buildPhases = (BCE16DD0260827ECF338C787,7561BFB015D8F536760CB671,0189424A5A60FED329FA868E); buildRules = (); dependencies = ();
-    name = Doudizhu; productName = Doudizhu; productReference = 38A007151ABE87CC01A5B6E9;
-    productType = "com.apple.product-type.application"; packageProductDependencies = (D069509556BFAFFC25586CC3); };
-98F54143AB4E86B28C3AFEE0 = { isa = PBXProject; attributes = { LastUpgradeCheck = 1600; };
-    buildConfigurationList = 49EA05A46B1A86EA7E413B43; compatibilityVersion = "Xcode 14.0";
-    developmentRegion = zh-Hans; knownRegions = ("zh-Hans",en,Base); mainGroup = E50290A24C49A459B43487C5;
-    productRefGroup = FBDC4F23F93125BBEEAE800C; projectDirPath = ""; projectRoot = "";
-    packageReferences = (582681C2EAE02B3F3D399C0C); targets = (7D1043473D55BFA90E8530D3); };
-}; rootObject = 98F54143AB4E86B28C3AFEE0; }
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		605F6F8EA254610836A9595E /* Sources/DoudizhuApp/App.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFA3D0DDB53F4369EA8C9FE7 /* Sources/DoudizhuApp/App.swift */; };
+		6422E3D9A5545737B5C2E6C8 /* Sources/DoudizhuApp/Resources/gaming in Resources */ = {isa = PBXBuildFile; fileRef = 47618C808D0DBC1845AE03EB /* Sources/DoudizhuApp/Resources/gaming */; };
+		AA400DFD4219F700A8EA7668 /* Assets/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3685E330EC5277A9DD5661C6 /* Assets/Assets.xcassets */; };
+		BBB71A8862302FEAD6B15FF1 /* DoudizhuCore in Frameworks */ = {isa = PBXBuildFile; productRef = D069509556BFAFFC25586CC3 /* DoudizhuCore */; };
+		DFA867CD2A02BFAE41F8DA71 /* Sources/DoudizhuApp/Resources/art in Resources */ = {isa = PBXBuildFile; fileRef = 4F468A6824D620BF0F58640C /* Sources/DoudizhuApp/Resources/art */; };
+		F1984F8BEDE0BADC664ED9A5 /* Sources/DoudizhuApp/Resources/cards in Resources */ = {isa = PBXBuildFile; fileRef = C8D3756E45B644CE8B817869 /* Sources/DoudizhuApp/Resources/cards */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		3685E330EC5277A9DD5661C6 /* Assets/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		38A007151ABE87CC01A5B6E9 /* Doudizhu.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Doudizhu.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		47618C808D0DBC1845AE03EB /* Sources/DoudizhuApp/Resources/gaming */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Sources/DoudizhuApp/Resources/gaming; sourceTree = SOURCE_ROOT; };
+		4F468A6824D620BF0F58640C /* Sources/DoudizhuApp/Resources/art */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Sources/DoudizhuApp/Resources/art; sourceTree = SOURCE_ROOT; };
+		C8D3756E45B644CE8B817869 /* Sources/DoudizhuApp/Resources/cards */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Sources/DoudizhuApp/Resources/cards; sourceTree = SOURCE_ROOT; };
+		DFA3D0DDB53F4369EA8C9FE7 /* Sources/DoudizhuApp/App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/DoudizhuApp/App.swift; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7561BFB015D8F536760CB671 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BBB71A8862302FEAD6B15FF1 /* DoudizhuCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		E50290A24C49A459B43487C5 = {
+			isa = PBXGroup;
+			children = (
+				DFA3D0DDB53F4369EA8C9FE7 /* Sources/DoudizhuApp/App.swift */,
+				FBDC4F23F93125BBEEAE800C /* Products */,
+				47618C808D0DBC1845AE03EB /* Sources/DoudizhuApp/Resources/gaming */,
+				C8D3756E45B644CE8B817869 /* Sources/DoudizhuApp/Resources/cards */,
+				4F468A6824D620BF0F58640C /* Sources/DoudizhuApp/Resources/art */,
+				3685E330EC5277A9DD5661C6 /* Assets/Assets.xcassets */,
+			);
+			sourceTree = "<group>";
+		};
+		FBDC4F23F93125BBEEAE800C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				38A007151ABE87CC01A5B6E9 /* Doudizhu.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7D1043473D55BFA90E8530D3 /* Doudizhu */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8A8642C6B28662881237D956 /* Build configuration list for PBXNativeTarget "Doudizhu" */;
+			buildPhases = (
+				BCE16DD0260827ECF338C787 /* Sources */,
+				7561BFB015D8F536760CB671 /* Frameworks */,
+				0189424A5A60FED329FA868E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Doudizhu;
+			packageProductDependencies = (
+				D069509556BFAFFC25586CC3 /* DoudizhuCore */,
+			);
+			productName = Doudizhu;
+			productReference = 38A007151ABE87CC01A5B6E9 /* Doudizhu.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 49EA05A46B1A86EA7E413B43 /* Build configuration list for PBXProject "Doudizhu" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"zh-Hans",
+				en,
+				Base,
+			);
+			mainGroup = E50290A24C49A459B43487C5;
+			packageReferences = (
+				582681C2EAE02B3F3D399C0C /* XCLocalSwiftPackageReference "." */,
+			);
+			productRefGroup = FBDC4F23F93125BBEEAE800C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7D1043473D55BFA90E8530D3 /* Doudizhu */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0189424A5A60FED329FA868E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6422E3D9A5545737B5C2E6C8 /* Sources/DoudizhuApp/Resources/gaming in Resources */,
+				F1984F8BEDE0BADC664ED9A5 /* Sources/DoudizhuApp/Resources/cards in Resources */,
+				DFA867CD2A02BFAE41F8DA71 /* Sources/DoudizhuApp/Resources/art in Resources */,
+				AA400DFD4219F700A8EA7668 /* Assets/Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		BCE16DD0260827ECF338C787 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				605F6F8EA254610836A9595E /* Sources/DoudizhuApp/App.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		5A8C91857F674E16E2724F47 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = QCBN3LYQ4S;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Assets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.family.doudizhu;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
+		89E1FD6268CC0F221A2BE178 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		E6DE6C99132752C914FEF632 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		E9B2E96ABC5F6856F2BE79CF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = QCBN3LYQ4S;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Assets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.family.doudizhu;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		49EA05A46B1A86EA7E413B43 /* Build configuration list for PBXProject "Doudizhu" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				89E1FD6268CC0F221A2BE178 /* Debug */,
+				E6DE6C99132752C914FEF632 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8A8642C6B28662881237D956 /* Build configuration list for PBXNativeTarget "Doudizhu" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E9B2E96ABC5F6856F2BE79CF /* Debug */,
+				5A8C91857F674E16E2724F47 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		582681C2EAE02B3F3D399C0C /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D069509556BFAFFC25586CC3 /* DoudizhuCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 582681C2EAE02B3F3D399C0C /* XCLocalSwiftPackageReference "." */;
+			productName = DoudizhuCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+}
