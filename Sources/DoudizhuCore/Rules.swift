@@ -1,17 +1,5 @@
+@_exported import CardTableKitCore
 import Foundation
-
-public struct Card: Identifiable, Hashable, Codable, Sendable {
-    public let id: Int
-    public let rank: Int
-    public let suit: Int
-    public init(id: Int, rank: Int, suit: Int) { self.id = id; self.rank = rank; self.suit = suit }
-    public var rankText: String { [11:"J",12:"Q",13:"K",14:"A",15:"2",16:"小王",17:"大王"][rank] ?? String(rank) }
-    public var suitText: String { rank >= 16 ? "" : ["♠","♥","♣","♦"][suit] }
-    public var isRed: Bool { rank == 17 || (rank < 16 && (suit == 1 || suit == 3)) }
-    public static var deck: [Card] {
-        (3...15).flatMap { rank in (0..<4).map { Card(id:(rank-3)*4+$0, rank:rank, suit:$0) } } + [Card(id:52,rank:16,suit:0), Card(id:53,rank:17,suit:1)]
-    }
-}
 
 public struct Move: Codable, Equatable, Sendable {
     public let cards: [Card]

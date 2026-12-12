@@ -1,7 +1,7 @@
 import SwiftUI
-import AVFoundation
 import ImageIO
 import DoudizhuCore
+import CardTableKit
 #if os(macOS)
 import AppKit
 #endif
@@ -19,128 +19,6 @@ struct DoudizhuApplication: App {
         #if os(macOS)
         .defaultSize(width: 1180, height: 800)
         #endif
-    }
-}
-
-@MainActor
-final class TableAudio: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
-    private struct Cue { let text: String; let gender: String; var voice = true }
-    private let speech = AVSpeechSynthesizer()
-    private var voicePlayer: AVAudioPlayer?
-    private var effectPlayer: AVAudioPlayer?
-    private var dealPlayer: AVAudioPlayer?
-    private var musicPlayer: AVAudioPlayer?
-    private var queue: [Cue] = []
-    private var effectOnlyID: ObjectIdentifier?
-    private var utteranceID: ObjectIdentifier?
-    private var processing = false
-    private var active = true
-    var voiceVolume: Float = 0.85 { didSet { voicePlayer?.volume = voiceVolume } }
-    var effectVolume: Float = 0.6 { didSet { effectPlayer?.volume = effectVolume } }
-    var musicVolume: Float = 0 { didSet { updateMusic() } }
-    override init() {
-        super.init()
-        speech.delegate = self
-        #if os(iOS)
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
-        #endif
-    }
-    private func asset(_ path: String) -> URL? {
-        if let packaged = Bundle.main.resourceURL?.appendingPathComponent("gaming").appendingPathComponent(path), FileManager.default.fileExists(atPath: packaged.path) { return packaged }
-
-        #if SWIFT_PACKAGE
-        let root = Bundle.module.url(forResource: "gaming", withExtension: nil)
-        #else
-        let root = Bundle.main.url(forResource: "gaming", withExtension: nil)
-        #endif
-        guard let url = root?.appendingPathComponent(path), FileManager.default.fileExists(atPath: url.path) else { return nil }
-        return url
-    }
-    private func updateMusic() {
-        guard active, musicVolume > 0 else { musicPlayer?.pause(); return }
-        if musicPlayer == nil, let url = asset("bgm/bgm_normal.mp3") {
-            musicPlayer = try? AVAudioPlayer(contentsOf: url)
-            musicPlayer?.numberOfLoops = -1
-        }
-        musicPlayer?.volume = musicVolume * (processing ? 0.2 : 1)
-        if musicPlayer?.isPlaying != true { musicPlayer?.play() }
-    }
-    func setActive(_ value: Bool) {
-        active = value
-        if !value {
-            silenceVoice(); dealPlayer?.stop(); musicPlayer?.pause()
-        } else { updateMusic() }
-    }
-    func silenceVoice() {
-        queue.removeAll(); processing = false; utteranceID = nil; effectOnlyID = nil
-        voicePlayer?.stop(); voicePlayer = nil; effectPlayer?.stop(); effectPlayer = nil
-        speech.stopSpeaking(at: .immediate)
-        updateMusic()
-    }
-    var isSpeaking: Bool { processing || !queue.isEmpty || speech.isSpeaking || voicePlayer?.isPlaying == true || effectPlayer?.isPlaying == true }
-    func announce(_ text: String, seat: Int = 0) {
-        guard active else { return }
-        queue.append(Cue(text: text, gender: seat == 2 ? "female" : "male"))
-        pump()
-    }
-    func result(_ won: Bool) {
-        guard active else { return }
-        queue.append(Cue(text: won ? "胜利" : "输了", gender: "female", voice: false)); pump()
-    }
-    func playEffect(_ phrase: String) {
-        guard active, effectVolume > 0, let path = SoundCatalog.effectPath(phrase: phrase), let url = asset(path) else { return }
-        effectPlayer = try? AVAudioPlayer(contentsOf: url)
-        effectPlayer?.volume = effectVolume; effectPlayer?.play()
-    }
-    func playDeal() -> Double {
-        guard active, effectVolume > 0, let url = asset("effects/deal.mp3"),
-              let player = try? AVAudioPlayer(contentsOf: url) else { return 1.8 }
-        dealPlayer = player; player.volume = effectVolume
-        return player.play() ? player.duration : 1.8
-    }
-    private func pump() {
-        guard active, !processing else { return }
-        guard !queue.isEmpty else { updateMusic(); return }
-        let cue = queue.removeFirst()
-        processing = true; updateMusic(); playEffect(cue.text)
-        guard cue.voice && voiceVolume > 0 else {
-            if let effectPlayer, effectPlayer.isPlaying {
-                effectOnlyID = ObjectIdentifier(effectPlayer); effectPlayer.delegate = self
-            } else { finish() }
-            return
-        }
-        if let path = SoundCatalog.voicePath(phrase: cue.text, gender: cue.gender), let url = asset(path), let player = try? AVAudioPlayer(contentsOf: url) {
-            voicePlayer = player; player.delegate = self; player.volume = voiceVolume
-            if player.play() { return }
-            voicePlayer = nil
-        }
-        let utterance = AVSpeechUtterance(string: CardSpeech.text(cue.text))
-        utterance.voice = AVSpeechSynthesisVoice(language: "zh-CN")
-        utterance.rate = 0.43; utterance.volume = voiceVolume
-        utteranceID = ObjectIdentifier(utterance)
-        speech.speak(utterance)
-    }
-    private func finish() { processing = false; voicePlayer = nil; utteranceID = nil; effectOnlyID = nil; pump() }
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        let id = ObjectIdentifier(player)
-        Task { @MainActor [weak self] in
-            guard let self, self.voicePlayer.map(ObjectIdentifier.init) == id || self.effectOnlyID == id else { return }
-            self.finish()
-        }
-    }
-    nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: (any Error)?) {
-        audioPlayerDidFinishPlaying(player, successfully: false)
-    }
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        let id = ObjectIdentifier(utterance)
-        Task { @MainActor [weak self] in
-            guard let self, self.utteranceID == id else { return }
-            self.finish()
-        }
-    }
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        speechSynthesizer(synthesizer, didFinish: utterance)
     }
 }
 
@@ -172,35 +50,36 @@ final class TableSession: ObservableObject {
         guard game.computerLevel != computerLevel else { return }
         game.computerLevel = computerLevel; save()
     } }
-    private let audio = TableAudio()
+    private let audio = TableAudio(femaleSeats: [2])
     private var task: Task<Void, Never>?
     private var active = true
     private var hintIndex = 0
     private let defaults: UserDefaults
-    private let saveKey = "doudizhu.game.v1"
-    private let backupKey = "doudizhu.game.v1.backup"
+    private let archive: ArchiveStore<Game>
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let store = ArchiveStore<Game>(defaults: defaults, primaryKey: "doudizhu.game.v1", validate: \.isRestorable)
+        self.archive = store
         let storedLevel = defaults.string(forKey: "computerLevel").flatMap(ComputerLevel.init(rawValue:))
         var resolvedLevel = storedLevel ?? .defaultLevel
         computerLevel = resolvedLevel
-        if let saved = Self.decodeSave(defaults.data(forKey: saveKey)) {
+        switch store.load() {
+        case .loaded(let saved):
             game = saved
             if storedLevel == nil, let savedLevel = saved.computerLevel {
                 resolvedLevel = savedLevel
                 computerLevel = savedLevel
             }
-        } else if let backup = defaults.data(forKey: backupKey), let saved = Self.decodeSave(backup) {
+        case .recoveredFromBackup(let saved):
             game = saved
-            defaults.set(backup, forKey: saveKey)
             if storedLevel == nil, let savedLevel = saved.computerLevel {
                 resolvedLevel = savedLevel
                 computerLevel = savedLevel
             }
             error = "上局主存档损坏，已从备用存档恢复"
-        } else if defaults.data(forKey: saveKey) != nil {
+        case .corrupted:
             game = Game(); initialDealPending = true; error = "上局存档无法恢复，已开始新局"
-        } else {
+        case .empty:
             game = Game(); initialDealPending = true
         }
         doubleRow = defaults.object(forKey: "doubleRow") as? Bool ?? false
@@ -211,11 +90,6 @@ final class TableSession: ObservableObject {
         game.computerLevel = resolvedLevel
         audio.voiceVolume = Float(voice); audio.effectVolume = Float(effects); audio.musicVolume = Float(music)
     }
-    private static func decodeSave(_ data: Data?) -> Game? {
-        guard let data, let game = try? JSONDecoder().decode(Game.self, from: data), valid(game) else { return nil }
-        return game
-    }
-    private static func valid(_ game: Game) -> Bool { game.isRestorable }
     var humanTurn: Bool { !dealing && game.turn == 0 && game.phase != .finished }
     var selectedCards: [Card] { game.hands[0].filter { selected.contains($0.id) } }
     var selectionName: String {
@@ -314,13 +188,7 @@ final class TableSession: ObservableObject {
         do { try action(&game); clear(); save(); if game.message == "大家都不叫，重新发牌" { undoStack.removeAll(); startDeal() } else { schedule() } } catch { self.error = error.localizedDescription }
     }
     func save() {
-        guard game.isRestorable, let data = try? JSONEncoder().encode(game) else { return }
-        if let previous = defaults.data(forKey: saveKey), Self.decodeSave(previous) != nil {
-            defaults.set(previous, forKey: backupKey)
-        } else if Self.decodeSave(defaults.data(forKey: backupKey)) == nil {
-            defaults.set(data, forKey: backupKey)
-        }
-        defaults.set(data, forKey: saveKey)
+        archive.save(game)
     }
     private func celebrate() {
         guard game.phase == .finished, let winner = game.winner else { return }
@@ -364,8 +232,8 @@ final class TableSession: ObservableObject {
     }
 }
 
-private let ink = Color(red: 0.28, green: 0.16, blue: 0.07)
-private let gold = Color(red: 1, green: 0.71, blue: 0.16)
+private let ink = CardTableTheme.ink
+private let gold = CardTableTheme.gold
 
 @MainActor
 private enum GameArtwork {
@@ -376,7 +244,7 @@ private enum GameArtwork {
         #if SWIFT_PACKAGE
         if url.map({ !FileManager.default.fileExists(atPath: $0.path) }) ?? true { url = Bundle.module.resourceURL?.appendingPathComponent(path) }
         #endif
-        guard let url, let source = CGImageSourceCreateWithURL(url as CFURL,nil), let image = CGImageSourceCreateImageAtIndex(source,0,nil) else { return nil }
+        guard let url, let image = CardTableKitResources.loadCGImage(at: url) else { return nil }
         cache[path] = image
         return image
     }
@@ -949,49 +817,6 @@ struct TableView: View {
     }
 }
 
-private extension Array {
-    subscript(safe index: Int) -> Element? {
-        indices.contains(index) ? self[index] : nil
-    }
-}
-
-struct CardFace: View {
-    let card: Card
-    let large: Bool
-    var tableCard = false
-    private var color: Color { card.isRed ? Color(red:0.75,green:0.08,blue:0.06) : Color(red:0.1,green:0.13,blue:0.15) }
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment:.topLeading) {
-                if card.rank >= 16 {
-                    let font: CGFloat = large ? (geometry.size.height < 125 ? 16 : 23) : (tableCard ? 13 : 10)
-                    VStack(spacing: -2) {
-                        ForEach(Array("JOKER".enumerated()),id:\.offset) { _, letter in
-                            Text(String(letter)).font(.system(size:font,weight:.heavy,design:.serif))
-                        }
-                    }.foregroundStyle(color).padding(.leading,large ? 6 : 3).padding(.top,large ? 8 : 4)
-                    if let image = GameArtwork.image(card.rank == 17 ? "cards/red_joker.png" : "cards/black_joker.png"),
-                       let figure = image.cropping(to:CGRect(x:Double(image.width) * 0.12,y:Double(image.height) * 0.13,width:Double(image.width) * 0.76,height:Double(image.height) * 0.75)) {
-                        Image(decorative:figure,scale:1).resizable().scaledToFit()
-                            .frame(width:max(14,geometry.size.width - (large ? 29 : 13)),height:geometry.size.height - 12)
-                            .position(x:geometry.size.width * 0.67,y:geometry.size.height / 2)
-                    }
-                } else {
-                    VStack(alignment:.leading,spacing:0) {
-                        Text(card.rankText).font(.system(size:large ? 40 : (tableCard ? 32 : 25),weight:.bold,design:.serif))
-                        Text(card.suitText).font(.system(size:large ? 30 : (tableCard ? 23 : 18),weight:.semibold))
-                        Spacer(minLength:0)
-                    }.foregroundStyle(color).padding(large ? 7 : 4)
-                }
-            }.frame(width:geometry.size.width,height:geometry.size.height,alignment:.topLeading)
-        }
-        .frame(width:large ? 88 : nil)
-        .background(LinearGradient(colors:[Color.white,Color(red:0.96,green:0.94,blue:0.87)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:7))
-        .clipShape(RoundedRectangle(cornerRadius:7))
-        .overlay(RoundedRectangle(cornerRadius:7).strokeBorder(Color(red:0.65,green:0.58,blue:0.46),lineWidth:1))
-        .accessibilityLabel("\(card.rankText)\(card.suitText)")
-    }
-}
 private struct RoundResultPanel: View {
     let won: Bool
     let landlordWon: Bool
@@ -1043,22 +868,5 @@ private struct RoundResultPanel: View {
             if reduceMotion { appeared = true }
             else { withAnimation(.spring(duration: 0.6, bounce: 0.24)) { appeared = true } }
         }
-    }
-}
-
-struct GoldButton: View {
-    let title: String
-    var secondary = false
-    let action: () -> Void
-    @Environment(\.isEnabled) private var enabled
-    init(_ title: String, secondary: Bool = false, action: @escaping () -> Void) { self.title = title; self.secondary = secondary; self.action = action }
-    var body: some View {
-        Button(action:action) {
-            Text(title).font(.system(size:28,weight:.heavy)).foregroundStyle(secondary ? Color(red:0.13,green:0.28,blue:0.36) : ink)
-                .lineLimit(1).minimumScaleFactor(0.75)
-                .padding(.horizontal,24).frame(minWidth:105,minHeight:58)
-                .background(LinearGradient(colors:!enabled ? [Color(red:0.89,green:0.86,blue:0.78),Color(red:0.83,green:0.79,blue:0.7)] : secondary ? [Color(red:0.84,green:0.96,blue:1),Color(red:0.46,green:0.74,blue:0.89)] : [Color(red:1,green:0.94,blue:0.57),gold,Color(red:0.94,green:0.52,blue:0.08)],startPoint:.top,endPoint:.bottom),in:Capsule())
-                .overlay(Capsule().strokeBorder(secondary ? Color(red:0.16,green:0.35,blue:0.45) : Color(red:0.48,green:0.25,blue:0.06),lineWidth:2))
-        }.buttonStyle(.plain)
     }
 }

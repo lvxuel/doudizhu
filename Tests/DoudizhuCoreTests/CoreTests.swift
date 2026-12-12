@@ -3,13 +3,19 @@ import XCTest
 
 final class CoreTests: XCTestCase {
     func testRecordedSoundPathsExist() {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let workspaceRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let gamingRoot = workspaceRoot.appendingPathComponent("CardTableKit/Sources/CardTableKit/Resources/gaming")
         let phrases = ["3","10","J","Q","K","A","2","小王","大王","对J","对Q","对K","对A","三个J","三个A","叫地主","不叫","抢地主","不抢","加倍","不加倍","明牌","不出","要不起","王炸","炸弹","顺子","连对","飞机","飞机带单","飞机带对","三带一","三带一对","四带二","四带两对","只剩一张","只剩两张"]
         for gender in ["male","female"] {
             for phrase in phrases {
                 let path = SoundCatalog.voicePath(phrase:phrase,gender:gender)
                 XCTAssertNotNil(path)
-                XCTAssertTrue(FileManager.default.fileExists(atPath:root.appendingPathComponent("Sources/DoudizhuApp/Resources/gaming/" + path!).path))
+                XCTAssertTrue(FileManager.default.fileExists(atPath:gamingRoot.appendingPathComponent(path!).path))
             }
         }
         XCTAssertNil(SoundCatalog.voicePath(phrase:"未收录的提示",gender:"female"))

@@ -5,7 +5,10 @@ swift build
 app_dir=".build/亲友斗地主.app"
 mkdir -p "$app_dir/Contents/MacOS"
 mkdir -p "$app_dir/Contents/Resources"
-cp -R Sources/DoudizhuApp/Resources/gaming Sources/DoudizhuApp/Resources/cards Sources/DoudizhuApp/Resources/art "$app_dir/Contents/Resources/"
+cp -R Sources/DoudizhuApp/Resources/art "$app_dir/Contents/Resources/"
+if [ -d ".build/debug/CardTableKit_CardTableKit.bundle" ]; then
+    cp -R ".build/debug/CardTableKit_CardTableKit.bundle" "$app_dir/Contents/Resources/"
+fi
 iconset_dir=".build/AppIcon.iconset"
 mkdir -p "$iconset_dir"
 icon_source=".build/AppIcon-rounded.png"
